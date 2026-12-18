@@ -245,10 +245,10 @@ private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
 private val THEME_AVATARS = mapOf(
     "neon" to listOf("avatar_neon_runner", "avatar_neon_glasses", "avatar_robot", "avatar_fox") + (5..27).map { "avatar_%02d".format(it) },
     "storybook" to listOf("avatar_arcane_raccoon"),
-    "power-surge" to listOf("avatar_power_surge", "avatar_05", "avatar_07", "avatar_09", "avatar_11", "avatar_13", "avatar_15", "avatar_17", "avatar_19", "avatar_21", "avatar_23", "avatar_25"),
-    "frostlight" to listOf("avatar_frostlight", "avatar_06", "avatar_08", "avatar_10", "avatar_12", "avatar_14", "avatar_16", "avatar_18", "avatar_20", "avatar_22", "avatar_24", "avatar_26"),
-    "pixel-pulse" to listOf("avatar_pixel_pulse", "avatar_robot", "avatar_05", "avatar_06", "avatar_07", "avatar_08", "avatar_09", "avatar_10", "avatar_11", "avatar_12", "avatar_13", "avatar_14"),
-    "shadow-syndicate" to listOf("avatar_shadow_syndicate", "avatar_16", "avatar_17", "avatar_18", "avatar_19", "avatar_20", "avatar_21", "avatar_22", "avatar_23", "avatar_24", "avatar_25", "avatar_27")
+    "power-surge" to (1..12).map { "avatar_power_%02d".format(it) },
+    "frostlight" to (1..12).map { "avatar_frost_%02d".format(it) },
+    "pixel-pulse" to (1..12).map { "avatar_pixel_%02d".format(it) },
+    "shadow-syndicate" to (1..12).map { "avatar_shadow_%02d".format(it) }
 )
 
 private object EasterEggStore {
@@ -704,6 +704,54 @@ private fun avatarResource(id: String): Int = when (id) {
     "avatar_frostlight" -> R.drawable.avatar_frostlight
     "avatar_pixel_pulse" -> R.drawable.avatar_pixel_pulse
     "avatar_shadow_syndicate" -> R.drawable.avatar_shadow_syndicate
+    "avatar_power_01" -> R.drawable.avatar_power_01
+    "avatar_power_02" -> R.drawable.avatar_power_02
+    "avatar_power_03" -> R.drawable.avatar_power_03
+    "avatar_power_04" -> R.drawable.avatar_power_04
+    "avatar_power_05" -> R.drawable.avatar_power_05
+    "avatar_power_06" -> R.drawable.avatar_power_06
+    "avatar_power_07" -> R.drawable.avatar_power_07
+    "avatar_power_08" -> R.drawable.avatar_power_08
+    "avatar_power_09" -> R.drawable.avatar_power_09
+    "avatar_power_10" -> R.drawable.avatar_power_10
+    "avatar_power_11" -> R.drawable.avatar_power_11
+    "avatar_power_12" -> R.drawable.avatar_power_12
+    "avatar_frost_01" -> R.drawable.avatar_frost_01
+    "avatar_frost_02" -> R.drawable.avatar_frost_02
+    "avatar_frost_03" -> R.drawable.avatar_frost_03
+    "avatar_frost_04" -> R.drawable.avatar_frost_04
+    "avatar_frost_05" -> R.drawable.avatar_frost_05
+    "avatar_frost_06" -> R.drawable.avatar_frost_06
+    "avatar_frost_07" -> R.drawable.avatar_frost_07
+    "avatar_frost_08" -> R.drawable.avatar_frost_08
+    "avatar_frost_09" -> R.drawable.avatar_frost_09
+    "avatar_frost_10" -> R.drawable.avatar_frost_10
+    "avatar_frost_11" -> R.drawable.avatar_frost_11
+    "avatar_frost_12" -> R.drawable.avatar_frost_12
+    "avatar_pixel_01" -> R.drawable.avatar_pixel_01
+    "avatar_pixel_02" -> R.drawable.avatar_pixel_02
+    "avatar_pixel_03" -> R.drawable.avatar_pixel_03
+    "avatar_pixel_04" -> R.drawable.avatar_pixel_04
+    "avatar_pixel_05" -> R.drawable.avatar_pixel_05
+    "avatar_pixel_06" -> R.drawable.avatar_pixel_06
+    "avatar_pixel_07" -> R.drawable.avatar_pixel_07
+    "avatar_pixel_08" -> R.drawable.avatar_pixel_08
+    "avatar_pixel_09" -> R.drawable.avatar_pixel_09
+    "avatar_pixel_10" -> R.drawable.avatar_pixel_10
+    "avatar_pixel_11" -> R.drawable.avatar_pixel_11
+    "avatar_pixel_12" -> R.drawable.avatar_pixel_12
+    "avatar_shadow_01" -> R.drawable.avatar_shadow_01
+    "avatar_shadow_02" -> R.drawable.avatar_shadow_02
+    "avatar_shadow_03" -> R.drawable.avatar_shadow_03
+    "avatar_shadow_04" -> R.drawable.avatar_shadow_04
+    "avatar_shadow_05" -> R.drawable.avatar_shadow_05
+    "avatar_shadow_06" -> R.drawable.avatar_shadow_06
+    "avatar_shadow_07" -> R.drawable.avatar_shadow_07
+    "avatar_shadow_08" -> R.drawable.avatar_shadow_08
+    "avatar_shadow_09" -> R.drawable.avatar_shadow_09
+    "avatar_shadow_10" -> R.drawable.avatar_shadow_10
+    "avatar_shadow_11" -> R.drawable.avatar_shadow_11
+    "avatar_shadow_12" -> R.drawable.avatar_shadow_12
     "avatar_05" -> R.drawable.avatar_05
     "avatar_06" -> R.drawable.avatar_06
     "avatar_07" -> R.drawable.avatar_07
