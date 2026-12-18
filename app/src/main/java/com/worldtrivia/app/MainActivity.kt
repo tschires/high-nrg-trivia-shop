@@ -61,6 +61,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -208,6 +210,20 @@ private object ShopStore {
     fun equippedTheme(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("theme", "neon") ?: "neon"
     fun equipTheme(context: Context, id: String) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("theme", id).apply() }
 }
+
+private fun themeCanvasColor(id: String): Color = when (id) {
+    "storybook" -> Color(0xFF100A1A)
+    "movie-night" -> Color(0xFF180810)
+    "stadium" -> Color(0xFF171107)
+    else -> Canvas
+}
+
+private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
+    ShopThemeItem("neon", "Neon Core", "Classic High NRG", Neon, "avatar_neon_runner", "⚡", true),
+    ShopThemeItem("storybook", "Enchanted Storybook", "Magical trivia", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
+    ShopThemeItem("movie-night", "Movie Night", "Cinematic energy", Color(0xFFFF4D8D), "avatar_fox", "🎬", true),
+    ShopThemeItem("stadium", "Stadium Lights", "Game-day energy", Color(0xFFFFA62B), "avatar_25", "🏆", true)
+)
 
 private object EasterEggStore {
     private const val PREFS = "high_nrg_easter_eggs"
@@ -1257,6 +1273,7 @@ fun HighNRGTriviaApp() {
     var resultBonus by remember { mutableIntStateOf(0) }
     var dailyChallenge by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
+    var activeTheme by remember { mutableStateOf(ShopStore.equippedTheme(context)) }
     LaunchedEffect(Unit) {
         delay(4000)
         appReady = true
@@ -1266,6 +1283,7 @@ fun HighNRGTriviaApp() {
             FriendsStore.loadPublicProfile(profileUid) { viewingAdminProfile = it?.isAdmin == true || profileUid == ADMIN_UID }
         } else viewingAdminProfile = false
     }
+    LaunchedEffect(screen) { activeTheme = ShopStore.equippedTheme(context) }
     DisposableEffect(appReady, screen, tab, profileUid, viewingAdminProfile) {
         val menuMusicAllowed = appReady && screen != "game" && screen != "rooms" && screen != "global"
         val gameMusicAllowed = appReady && (screen == "game" || screen == "rooms" || screen == "global")
@@ -1296,7 +1314,7 @@ fun HighNRGTriviaApp() {
             showExitDialog = true
         }
     }
-    Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = Canvas) {
+    Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = themeCanvasColor(activeTheme)) {
         if (!appReady) {
             LaunchScreen()
         } else when (screen) {
@@ -1883,6 +1901,8 @@ fun AuthScreen(onBack: () -> Unit) {
 fun AvatarScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(ProfileStore.avatar(context)) }
+    var themeMenuOpen by remember { mutableStateOf(false) }
+    val themeChoices = shopThemeChoices()
     val uploadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -1906,7 +1926,21 @@ fun AvatarScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Text("Custom images stay on this phone for now.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            OutlinedButton(onClick = { themeMenuOpen = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink), border = androidx.compose.foundation.BorderStroke(1.dp, Neon)) {
+                val currentTheme = themeChoices.firstOrNull { it.id == ShopStore.equippedTheme(context) } ?: themeChoices.first()
+                Text("AVATAR THEME  ${currentTheme.emoji}  ${currentTheme.name}", color = Neon, fontWeight = FontWeight.Black, fontSize = 11.sp)
+            }
+            DropdownMenu(expanded = themeMenuOpen, onDismissRequest = { themeMenuOpen = false }) {
+                themeChoices.forEach { theme ->
+                    DropdownMenuItem(
+                        text = { Text("${theme.emoji}  ${theme.name}", color = Ink, fontWeight = FontWeight.Bold) },
+                        onClick = { themeMenuOpen = false; ShopStore.equipTheme(context, theme.id); selected = theme.avatar; ProfileStore.saveAvatar(context, theme.avatar); FirebaseAuth.getInstance().currentUser?.let { ProfileCloudStore.save(context, it, theme.avatar) } }
+                    )
+                }
+            }
+        }
+        Text("Choose a themed avatar collection above, or use your own image below.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(20.dp)); NrgButton(text = "UPLOAD YOUR IMAGE", onClick = { uploadLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.weight(1f)); Text("Your avatar is saved on this phone.", color = Muted, fontSize = 12.sp); Spacer(Modifier.height(24.dp))
     }
