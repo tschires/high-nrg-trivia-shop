@@ -1319,7 +1319,7 @@ fun HighNRGTriviaApp() {
             showExitDialog = true
         }
     }
-    Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = themeCanvasColor(activeTheme)) {
+    Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = if (appReady) themeCanvasColor(activeTheme) else Canvas) {
         if (!appReady) {
             LaunchScreen()
         } else when (screen) {
