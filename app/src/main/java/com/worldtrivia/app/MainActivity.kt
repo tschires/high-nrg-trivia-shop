@@ -225,10 +225,9 @@ private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
     ShopThemeItem("storybook", "Enchanted Storybook", "Magical trivia", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true)
 )
 
-private val PACK_AVATARS = mapOf(
-    "general" to listOf("avatar_neon_runner", "avatar_neon_glasses", "avatar_robot", "avatar_05", "avatar_06", "avatar_07", "avatar_08", "avatar_09", "avatar_10", "avatar_11", "avatar_12", "avatar_13"),
-    "movies" to listOf("avatar_fox", "avatar_14", "avatar_15", "avatar_16", "avatar_17", "avatar_18", "avatar_19", "avatar_20", "avatar_21", "avatar_22", "avatar_23", "avatar_24"),
-    "music" to listOf("avatar_arcane_raccoon", "avatar_25", "avatar_26", "avatar_27", "avatar_05", "avatar_08", "avatar_11", "avatar_14", "avatar_17", "avatar_20", "avatar_23", "avatar_neon_glasses")
+private val THEME_AVATARS = mapOf(
+    "neon" to listOf("avatar_neon_runner", "avatar_neon_glasses", "avatar_robot", "avatar_fox") + (5..27).map { "avatar_%02d".format(it) },
+    "storybook" to listOf("avatar_arcane_raccoon")
 )
 
 private object EasterEggStore {
@@ -1908,9 +1907,9 @@ fun AvatarScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(ProfileStore.avatar(context)) }
     var packMenuOpen by remember { mutableStateOf(false) }
-    var selectedPack by remember { mutableStateOf(ShopStore.equippedPack(context)) }
-    val packChoices = listOf("general", "movies", "music")
-    val packAvatars = PACK_AVATARS[selectedPack] ?: PACK_AVATARS.getValue("general")
+    var selectedTheme by remember { mutableStateOf(ShopStore.equippedTheme(context)) }
+    val themeChoices = shopThemeChoices()
+    val themeAvatars = THEME_AVATARS[selectedTheme] ?: THEME_AVATARS.getValue("neon")
     val uploadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -1922,7 +1921,7 @@ fun AvatarScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(32.dp)); Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Ink, modifier = Modifier.size(24.dp).clickable { onBack() }); Spacer(Modifier.width(14.dp)); Text("CHOOSE AVATAR", color = Neon, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp, fontSize = 13.sp) }
         Text("Show your energy.", color = Ink, fontWeight = FontWeight.Black, fontSize = 34.sp, modifier = Modifier.padding(top = 22.dp)); Text("Pick a High NRG avatar or upload your own image.", color = Muted, modifier = Modifier.padding(top = 8.dp))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 24.dp, bottom = 18.dp), modifier = Modifier.weight(1f)) {
-            items(packAvatars.chunked(2)) { row ->
+            items(themeAvatars.chunked(2)) { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
                     row.forEach { id ->
                         val active = selected == id
@@ -1935,18 +1934,19 @@ fun AvatarScreen(onBack: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             OutlinedButton(onClick = { packMenuOpen = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink), border = androidx.compose.foundation.BorderStroke(1.dp, Neon)) {
-                Text("DOWNLOADED PACK  ${packIcon(selectedPack)}  ${packLabel(selectedPack)}", color = Neon, fontWeight = FontWeight.Black, fontSize = 11.sp)
+                val currentTheme = themeChoices.firstOrNull { it.id == selectedTheme } ?: themeChoices.first()
+                Text("DOWNLOADED THEME  ${currentTheme.emoji}  ${currentTheme.name}", color = Neon, fontWeight = FontWeight.Black, fontSize = 11.sp)
             }
             DropdownMenu(expanded = packMenuOpen, onDismissRequest = { packMenuOpen = false }, modifier = Modifier.fillMaxWidth(0.92f), containerColor = Surface, tonalElevation = 8.dp) {
-                packChoices.forEach { pack ->
+                themeChoices.forEach { theme ->
                     DropdownMenuItem(
-                        text = { Text("${packIcon(pack)}  ${packLabel(pack)} · 12 avatars", color = Ink, fontWeight = FontWeight.Bold) },
-                        onClick = { packMenuOpen = false; selectedPack = pack; ShopStore.equipPack(context, pack) }
+                        text = { Text("${theme.emoji}  ${theme.name}", color = Ink, fontWeight = FontWeight.Bold) },
+                        onClick = { packMenuOpen = false; selectedTheme = theme.id; ShopStore.equipTheme(context, theme.id) }
                     )
                 }
             }
         }
-        Text("Choose a downloaded pack above to show only its 12 avatars, or use your own image below.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        Text("Choose a downloaded theme above to show only its avatars, or use your own image below.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         Spacer(Modifier.height(20.dp)); NrgButton(text = "UPLOAD YOUR IMAGE", onClick = { uploadLauncher.launch(arrayOf("image/*")) }, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.weight(1f)); Text("Your avatar is saved on this phone.", color = Muted, fontSize = 12.sp); Spacer(Modifier.height(24.dp))
     }
@@ -2874,7 +2874,6 @@ private fun ShopScreen(onBack: () -> Unit) {
         ShopThemeItem("neon", "Neon Core", "The classic High NRG look.", Neon, "avatar_neon_runner", "⚡", true),
         ShopThemeItem("storybook", "Enchanted Storybook", "A clever magical theme with a matching avatar.", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true)
     )
-    val freePacks = listOf("general", "movies", "music")
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding().imePadding()) {
         Spacer(Modifier.height(32.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2884,15 +2883,6 @@ private fun ShopScreen(onBack: () -> Unit) {
         Text("Make it yours.", color = Ink, fontWeight = FontWeight.Black, fontSize = 36.sp, modifier = Modifier.padding(top = 22.dp))
         Text("BETA ACCESS · Everything is free during the trial.", color = Neon, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
         LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp), modifier = Modifier.weight(1f).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            item { Text("FREE FOREVER", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.3.sp) }
-            items(freePacks) { id ->
-                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) { Text(packIcon(id), fontSize = 26.sp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(packLabel(id), color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text("Full pack + 12 matching avatars", color = Muted, fontSize = 11.sp) }; Text("FREE", color = Neon, fontWeight = FontWeight.Black, fontSize = 11.sp) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(top = 12.dp)) { PACK_AVATARS.getValue(id).take(6).forEach { avatar -> PlayerAvatar(avatar, Modifier.size(34.dp).clip(CircleShape)) }; Text("+6", color = packColor(id), fontWeight = FontWeight.Black, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically)) }
-                    }
-                }
-            }
             item { Text("THEMES & COSMETICS", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.3.sp, modifier = Modifier.padding(top = 12.dp)) }
             items(themes) { theme ->
                 val active = equipped == theme.id
