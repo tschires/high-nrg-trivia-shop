@@ -1832,6 +1832,7 @@ fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () 
     var location by remember { mutableStateOf(ProfileStore.location(context)) }
     var bio by remember { mutableStateOf(ProfileStore.bio(context)) }
     var avatarId by remember { mutableStateOf(ProfileStore.avatar(context)) }
+    var profileMessage by remember { mutableStateOf("") }
     val accountUser = remember { FirebaseAuth.getInstance().currentUser }
     val matchHistory by produceState<List<MatchRecord>>(initialValue = emptyList(), key1 = accountUser?.uid) {
         accountUser?.let { user -> ProfileCloudStore.loadMatches(user) { value = it } }
@@ -1861,7 +1862,8 @@ fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () 
                     OutlinedTextField(value = location, onValueChange = { location = it }, label = { Text("Location") }, singleLine = true, modifier = Modifier.weight(0.65f), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Neon, unfocusedBorderColor = Muted, focusedLabelColor = Neon, cursorColor = Neon, focusedTextColor = Ink, unfocusedTextColor = Ink))
                 }
                 OutlinedTextField(value = bio, onValueChange = { bio = it.take(120) }, label = { Text("Short bio") }, placeholder = { Text("Tell players about you") }, minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Neon, unfocusedBorderColor = Muted, focusedLabelColor = Neon, cursorColor = Neon, focusedTextColor = Ink, unfocusedTextColor = Ink))
-                NrgButton(text = "SAVE PROFILE", onClick = { ProfileStore.saveProfile(context, playerName, age, location, bio); accountUser?.let { ProfileCloudStore.save(context, it, avatarId) } }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                NrgButton(text = "SAVE PROFILE", onClick = { ProfileStore.saveProfile(context, playerName, age, location, bio); accountUser?.let { ProfileCloudStore.save(context, it, avatarId) }; profileMessage = "Profile saved." }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                if (profileMessage.isNotBlank()) Text(profileMessage, color = Neon, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 accountUser?.let { NrgButton(text = "SHARE PROFILE / INVITE TO PLAY", onClick = { shareProfile(context, it.uid, playerName) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) }
                 NrgButton(text = if (FirebaseAuth.getInstance().currentUser == null) "CREATE PLAYER ACCOUNT" else "MANAGE PLAYER ACCOUNT", onClick = onAccount, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                 NrgButton(text = "FRIENDS & INVITES", onClick = onFriends, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
