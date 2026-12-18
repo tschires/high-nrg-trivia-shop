@@ -220,6 +220,11 @@ private fun themeCanvasColor(id: String): Color = when (id) {
     else -> Canvas
 }
 
+private fun themeBackgroundBrush(id: String): Brush = when (id) {
+    "storybook" -> Brush.verticalGradient(listOf(Color(0xFF100A1A), Color(0xFF291344), Color(0xFF0B0710)))
+    else -> Brush.verticalGradient(listOf(Canvas, Color(0xFF100818), Canvas))
+}
+
 private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
     ShopThemeItem("neon", "Neon Core", "Classic High NRG", Neon, "avatar_neon_runner", "⚡", true),
     ShopThemeItem("storybook", "Enchanted Storybook", "Magical trivia", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true)
@@ -1320,6 +1325,7 @@ fun HighNRGTriviaApp() {
         }
     }
     Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = if (appReady) themeCanvasColor(activeTheme) else Canvas) {
+        Box(Modifier.fillMaxSize().background(themeBackgroundBrush(if (appReady) activeTheme else "neon"))) {
         if (!appReady) {
             LaunchScreen()
         } else when (screen) {
@@ -1352,6 +1358,7 @@ fun HighNRGTriviaApp() {
                 containerColor = Surface
             )
         }
+        }
     }
 }
 
@@ -1382,6 +1389,9 @@ private fun NrgButton(
     val shape = RoundedCornerShape(18.dp)
     val view = LocalView.current
     val context = LocalContext.current
+    val activeTheme = ShopStore.equippedTheme(context)
+    val buttonTop = if (activeTheme == "storybook") Color(0xFF70458F) else Color(0xFF4A2A5C)
+    val buttonBorder = if (activeTheme == "storybook") Color(0xFFFFD166) else Color(0xFFC04DFF)
     Box(
         modifier
             .height(56.dp)
@@ -1390,12 +1400,12 @@ private fun NrgButton(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        if (enabled) Color(0xFF4A2A5C) else Color(0xFF211A26),
+                        if (enabled) buttonTop else Color(0xFF211A26),
                         Color(0xFF0C090F)
                     )
                 )
             )
-            .border(1.dp, if (enabled) Color(0xFFC04DFF) else Color(0xFF514957), shape)
+            .border(1.dp, if (enabled) buttonBorder else Color(0xFF514957), shape)
             .clickable(enabled = enabled) {
                 if (SettingsStore.read(context).haptics) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 Feedback.tap(context)
