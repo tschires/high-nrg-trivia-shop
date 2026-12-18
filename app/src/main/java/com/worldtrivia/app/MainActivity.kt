@@ -215,6 +215,10 @@ private object ShopStore {
 
 private fun themeCanvasColor(id: String): Color = when (id) {
     "storybook" -> Color(0xFF100A1A)
+    "power-surge" -> Color(0xFF071323)
+    "frostlight" -> Color(0xFF071A1A)
+    "pixel-pulse" -> Color(0xFF160D06)
+    "shadow-syndicate" -> Color(0xFF16070D)
     "movie-night" -> Color(0xFF180810)
     "stadium" -> Color(0xFF171107)
     else -> Canvas
@@ -222,17 +226,29 @@ private fun themeCanvasColor(id: String): Color = when (id) {
 
 private fun themeBackgroundBrush(id: String): Brush = when (id) {
     "storybook" -> Brush.verticalGradient(listOf(Color(0xFF100A1A), Color(0xFF291344), Color(0xFF0B0710)))
+    "power-surge" -> Brush.verticalGradient(listOf(Color(0xFF071323), Color(0xFF123B66), Color(0xFF050B15)))
+    "frostlight" -> Brush.verticalGradient(listOf(Color(0xFF071A1A), Color(0xFF123F4A), Color(0xFF071014)))
+    "pixel-pulse" -> Brush.verticalGradient(listOf(Color(0xFF160D06), Color(0xFF3B1D0B), Color(0xFF0D0710)))
+    "shadow-syndicate" -> Brush.verticalGradient(listOf(Color(0xFF16070D), Color(0xFF42101D), Color(0xFF09050A)))
     else -> Brush.verticalGradient(listOf(Canvas, Color(0xFF100818), Canvas))
 }
 
 private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
     ShopThemeItem("neon", "Neon Core", "Classic High NRG", Neon, "avatar_neon_runner", "⚡", true),
-    ShopThemeItem("storybook", "Enchanted Storybook", "Magical trivia", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true)
+    ShopThemeItem("storybook", "Enchanted Storybook", "Magical trivia", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
+    ShopThemeItem("power-surge", "Power Surge", "Original superhero energy", Color(0xFF4DA6FF), "avatar_05", "✦", true),
+    ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration", Color(0xFF57E6D2), "avatar_06", "❄", true),
+    ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade", Color(0xFFFF9D3D), "avatar_robot", "▣", true),
+    ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy", Color(0xFFFF426D), "avatar_27", "◆", true)
 )
 
 private val THEME_AVATARS = mapOf(
     "neon" to listOf("avatar_neon_runner", "avatar_neon_glasses", "avatar_robot", "avatar_fox") + (5..27).map { "avatar_%02d".format(it) },
-    "storybook" to listOf("avatar_arcane_raccoon")
+    "storybook" to listOf("avatar_arcane_raccoon"),
+    "power-surge" to listOf("avatar_05", "avatar_07", "avatar_09", "avatar_11", "avatar_13", "avatar_15", "avatar_17", "avatar_19", "avatar_21", "avatar_23", "avatar_25", "avatar_neon_runner"),
+    "frostlight" to listOf("avatar_06", "avatar_08", "avatar_10", "avatar_12", "avatar_14", "avatar_16", "avatar_18", "avatar_20", "avatar_22", "avatar_24", "avatar_26", "avatar_neon_glasses"),
+    "pixel-pulse" to listOf("avatar_robot", "avatar_05", "avatar_06", "avatar_07", "avatar_08", "avatar_09", "avatar_10", "avatar_11", "avatar_12", "avatar_13", "avatar_14", "avatar_15"),
+    "shadow-syndicate" to listOf("avatar_27", "avatar_16", "avatar_17", "avatar_18", "avatar_19", "avatar_20", "avatar_21", "avatar_22", "avatar_23", "avatar_24", "avatar_25", "avatar_26")
 )
 
 private object EasterEggStore {
@@ -1390,8 +1406,22 @@ private fun NrgButton(
     val view = LocalView.current
     val context = LocalContext.current
     val activeTheme = ShopStore.equippedTheme(context)
-    val buttonTop = if (activeTheme == "storybook") Color(0xFF70458F) else Color(0xFF4A2A5C)
-    val buttonBorder = if (activeTheme == "storybook") Color(0xFFFFD166) else Color(0xFFC04DFF)
+    val buttonTop = when (activeTheme) {
+        "storybook" -> Color(0xFF70458F)
+        "power-surge" -> Color(0xFF245E91)
+        "frostlight" -> Color(0xFF23706F)
+        "pixel-pulse" -> Color(0xFF9A4A1C)
+        "shadow-syndicate" -> Color(0xFF7E1C3A)
+        else -> Color(0xFF4A2A5C)
+    }
+    val buttonBorder = when (activeTheme) {
+        "storybook" -> Color(0xFFFFD166)
+        "power-surge" -> Color(0xFF7BC7FF)
+        "frostlight" -> Color(0xFF9BFFF1)
+        "pixel-pulse" -> Color(0xFFFFD166)
+        "shadow-syndicate" -> Color(0xFFFF7693)
+        else -> Color(0xFFC04DFF)
+    }
     Box(
         modifier
             .height(56.dp)
@@ -2882,7 +2912,11 @@ private fun ShopScreen(onBack: () -> Unit) {
     var equipped by remember { mutableStateOf(ShopStore.equippedTheme(context)) }
     val themes = listOf(
         ShopThemeItem("neon", "Neon Core", "The classic High NRG look.", Neon, "avatar_neon_runner", "⚡", true),
-        ShopThemeItem("storybook", "Enchanted Storybook", "A clever magical theme with a matching avatar.", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true)
+        ShopThemeItem("storybook", "Enchanted Storybook", "A clever magical theme with a matching avatar.", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
+        ShopThemeItem("power-surge", "Power Surge", "Original superhero energy.", Color(0xFF4DA6FF), "avatar_05", "✦", true),
+        ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration.", Color(0xFF57E6D2), "avatar_06", "❄", true),
+        ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade energy.", Color(0xFFFF9D3D), "avatar_robot", "▣", true),
+        ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy.", Color(0xFFFF426D), "avatar_27", "◆", true)
     )
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding().imePadding()) {
         Spacer(Modifier.height(32.dp))
