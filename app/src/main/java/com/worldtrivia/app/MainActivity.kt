@@ -201,6 +201,13 @@ private data class PublicProfile(
     val isAdmin: Boolean = false
 )
 private data class Achievement(val title: String, val detail: String, val unlocked: Boolean, val badge: String)
+private data class ShopThemeItem(val id: String, val name: String, val description: String, val accent: Color, val avatar: String, val emoji: String, val available: Boolean)
+
+private object ShopStore {
+    private const val PREFS = "high_nrg_shop"
+    fun equippedTheme(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("theme", "neon") ?: "neon"
+    fun equipTheme(context: Context, id: String) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("theme", id).apply() }
+}
 
 private object EasterEggStore {
     private const val PREFS = "high_nrg_easter_eggs"
@@ -1296,6 +1303,7 @@ fun HighNRGTriviaApp() {
             "results" -> ResultsScreen(score = resultScore, correct = resultCorrect, total = resultTotal, mode = if (dailyChallenge) "daily" else "local", bonusXp = resultBonus, onReplay = { screen = "game" }, onHome = { dailyChallenge = false; screen = "home" })
             "settings" -> SettingsScreen(onBack = { screen = "home" }, onWhatsNew = { screen = "whatsNew" })
             "whatsNew" -> WhatsNewScreen(onBack = { screen = "settings" })
+            "shop" -> ShopScreen(onBack = { screen = "home" })
             "packs" -> PackStoreScreen(onBack = { screen = "home" })
             "avatar" -> AvatarScreen(onBack = { screen = "home" })
             "auth" -> AuthScreen(onBack = { screen = "home" })
@@ -1307,7 +1315,7 @@ fun HighNRGTriviaApp() {
             else -> when (tab) {
                 "rankings" -> RankingsScreen(onTab = { tab = it }, onProfile = { profileUid = it; screen = "publicProfile" })
             "profile" -> ProfileScreen(onTab = { tab = it }, onSettings = { screen = "settings" }, onAvatar = { screen = "avatar" }, onAccount = { screen = "auth" }, onFriends = { screen = "friends" }, onAdmin = { screen = "admin" })
-                else -> HomeScreen(onPlay = { selectedPack = it; dailyChallenge = false; screen = "game" }, onDaily = { selectedPack = "general"; dailyChallenge = true; screen = "game" }, onTab = { tab = it }, onSettings = { screen = "settings" }, onPackStore = { screen = "packs" }, onRooms = { screen = "rooms" }, onGlobalMix = { screen = "global" })
+                else -> HomeScreen(onPlay = { selectedPack = it; dailyChallenge = false; screen = "game" }, onDaily = { selectedPack = "general"; dailyChallenge = true; screen = "game" }, onTab = { tab = it }, onSettings = { screen = "settings" }, onPackStore = { screen = "packs" }, onShop = { screen = "shop" }, onRooms = { screen = "rooms" }, onGlobalMix = { screen = "global" })
             }
         }
         if (showExitDialog) {
@@ -1376,7 +1384,7 @@ private fun NrgButton(
 }
 
 @Composable
-fun HomeScreen(onPlay: (String) -> Unit, onDaily: () -> Unit, onTab: (String) -> Unit, onSettings: () -> Unit, onPackStore: () -> Unit, onRooms: () -> Unit, onGlobalMix: () -> Unit) {
+fun HomeScreen(onPlay: (String) -> Unit, onDaily: () -> Unit, onTab: (String) -> Unit, onSettings: () -> Unit, onPackStore: () -> Unit, onShop: () -> Unit, onRooms: () -> Unit, onGlobalMix: () -> Unit) {
     val context = LocalContext.current
     val signedInUser = FirebaseAuth.getInstance().currentUser
     var showOnboarding by remember { mutableStateOf(!context.getSharedPreferences("high_nrg_onboarding", Context.MODE_PRIVATE).getBoolean("seen", false)) }
@@ -1447,6 +1455,7 @@ fun HomeScreen(onPlay: (String) -> Unit, onDaily: () -> Unit, onTab: (String) ->
             }
             Spacer(Modifier.height(12.dp)); NrgButton(text = "CREATE OR JOIN A ROOM", onClick = onRooms, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp)); NrgButton(text = "BROWSE QUESTION PACKS", onClick = onPackStore, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp)); NrgButton(text = "SHOP THEMES & AVATARS", onClick = onShop, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(28.dp)); Text("TOP PLAYERS", fontWeight = FontWeight.Bold, color = Muted, fontSize = 12.sp, letterSpacing = 1.4.sp)
             Spacer(Modifier.height(10.dp))
             Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth()) {
@@ -2812,6 +2821,49 @@ private fun AdminToolsScreen(onBack: () -> Unit) {
                 Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) { Column(Modifier.padding(16.dp)) { Text("HOW PACKS GO LIVE", color = Neon, fontWeight = FontWeight.Black, fontSize = 13.sp); Text("Use the Questions tab to draft and publish questions. Published questions now appear in the selected pack for local, private, and Global Mix games. Pack settings control the catalog name, description, and availability.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) } }
                 Spacer(Modifier.height(28.dp))
             }
+        }
+    }
+}
+
+@Composable
+private fun ShopScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val user = FirebaseAuth.getInstance().currentUser
+    var equipped by remember { mutableStateOf(ShopStore.equippedTheme(context)) }
+    val themes = listOf(
+        ShopThemeItem("neon", "Neon Core", "The classic High NRG look.", Neon, "avatar_neon_runner", "⚡", true),
+        ShopThemeItem("arcade", "Neon Arcade", "Arcade trivia, matching avatar, and profile badge.", Color(0xFFB66CFF), "avatar_robot", "🕹️", false),
+        ShopThemeItem("movie-night", "Movie Night", "A cinematic theme for movie fans.", Color(0xFFFF4D8D), "avatar_fox", "🎬", false),
+        ShopThemeItem("stadium", "Stadium Lights", "A high-energy sports theme.", Color(0xFFFFA62B), "avatar_25", "🏆", false)
+    )
+    val freePacks = listOf("general", "movies", "music")
+    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding().imePadding()) {
+        Spacer(Modifier.height(32.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Ink, modifier = Modifier.size(24.dp).clickable { onBack() })
+            Spacer(Modifier.width(14.dp)); Text("NRG SHOP", color = Neon, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp, fontSize = 13.sp)
+        }
+        Text("Make it yours.", color = Ink, fontWeight = FontWeight.Black, fontSize = 36.sp, modifier = Modifier.padding(top = 22.dp))
+        Text("Core trivia stays free. Themes and future specialty packs are optional.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp), modifier = Modifier.weight(1f).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            item { Text("FREE FOREVER", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.3.sp) }
+            items(freePacks) { id ->
+                Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Text(packIcon(id), fontSize = 26.sp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(packLabel(id), color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text("Full pack included for every player", color = Muted, fontSize = 11.sp) }; Text("FREE", color = Neon, fontWeight = FontWeight.Black, fontSize = 11.sp) }
+                }
+            }
+            item { Text("THEMES & COSMETICS", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.3.sp, modifier = Modifier.padding(top = 12.dp)) }
+            items(themes) { theme ->
+                val active = equipped == theme.id
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(54.dp).clip(CircleShape).background(theme.accent), contentAlignment = Alignment.Center) { Text(theme.emoji, fontSize = 25.sp) }
+                        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(theme.name, color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text(theme.description, color = Muted, fontSize = 11.sp); Text(if (active) "EQUIPPED" else if (theme.available) "FREE PREVIEW" else "COMING SOON", color = if (active) Neon else theme.accent, fontWeight = FontWeight.Black, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp)) }
+                        TextButton(enabled = theme.available && !active, onClick = { ShopStore.equipTheme(context, theme.id); equipped = theme.id; ProfileStore.saveAvatar(context, theme.avatar); user?.let { ProfileCloudStore.save(context, it, theme.avatar) } }) { Text(if (active) "ON" else "EQUIP", color = if (theme.available) Neon else Muted, fontWeight = FontWeight.Black, fontSize = 10.sp) }
+                    }
+                }
+            }
+            item { Text("Future paid items will use Google Play Billing and never affect scores or matchmaking.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp)) }
         }
     }
 }
