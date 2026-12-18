@@ -2996,7 +2996,7 @@ private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(54.dp).clip(CircleShape).background(theme.accent), contentAlignment = Alignment.Center) { Text(theme.emoji, fontSize = 25.sp) }
                         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(theme.name, color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text(theme.description, color = Muted, fontSize = 11.sp); Text(if (active) "EQUIPPED" else "BETA FREE", color = if (active) Neon else theme.accent, fontWeight = FontWeight.Black, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp)) }
-                        TextButton(enabled = theme.available && !active, onClick = { ShopStore.equipTheme(context, theme.id); equipped = theme.id; onThemeChanged(theme.id); ProfileStore.saveAvatar(context, theme.avatar); user?.let { ProfileCloudStore.save(context, it, theme.avatar) } }) { Text(if (active) "ON" else "EQUIP", color = Neon, fontWeight = FontWeight.Black, fontSize = 10.sp) }
+                        TextButton(enabled = theme.available && !active, onClick = { ShopStore.equipTheme(context, theme.id); equipped = theme.id; onThemeChanged(theme.id) }) { Text(if (active) "ON" else "EQUIP", color = Neon, fontWeight = FontWeight.Black, fontSize = 10.sp) }
                     }
                 }
             }
