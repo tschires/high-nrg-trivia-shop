@@ -236,19 +236,19 @@ private fun themeBackgroundBrush(id: String): Brush = when (id) {
 private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
     ShopThemeItem("neon", "Neon Core", "Classic High NRG", Neon, "avatar_neon_runner", "⚡", true),
     ShopThemeItem("storybook", "Enchanted Storybook", "Magical trivia", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
-    ShopThemeItem("power-surge", "Power Surge", "Original superhero energy", Color(0xFF4DA6FF), "avatar_05", "✦", true),
-    ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration", Color(0xFF57E6D2), "avatar_06", "❄", true),
-    ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade", Color(0xFFFF9D3D), "avatar_robot", "▣", true),
-    ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy", Color(0xFFFF426D), "avatar_27", "◆", true)
+    ShopThemeItem("power-surge", "Power Surge", "Original superhero energy", Color(0xFF4DA6FF), "avatar_power_surge", "✦", true),
+    ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration", Color(0xFF57E6D2), "avatar_frostlight", "❄", true),
+    ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade", Color(0xFFFF9D3D), "avatar_pixel_pulse", "▣", true),
+    ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy", Color(0xFFFF426D), "avatar_shadow_syndicate", "◆", true)
 )
 
 private val THEME_AVATARS = mapOf(
     "neon" to listOf("avatar_neon_runner", "avatar_neon_glasses", "avatar_robot", "avatar_fox") + (5..27).map { "avatar_%02d".format(it) },
     "storybook" to listOf("avatar_arcane_raccoon"),
-    "power-surge" to listOf("avatar_05", "avatar_07", "avatar_09", "avatar_11", "avatar_13", "avatar_15", "avatar_17", "avatar_19", "avatar_21", "avatar_23", "avatar_25", "avatar_neon_runner"),
-    "frostlight" to listOf("avatar_06", "avatar_08", "avatar_10", "avatar_12", "avatar_14", "avatar_16", "avatar_18", "avatar_20", "avatar_22", "avatar_24", "avatar_26", "avatar_neon_glasses"),
-    "pixel-pulse" to listOf("avatar_robot", "avatar_05", "avatar_06", "avatar_07", "avatar_08", "avatar_09", "avatar_10", "avatar_11", "avatar_12", "avatar_13", "avatar_14", "avatar_15"),
-    "shadow-syndicate" to listOf("avatar_27", "avatar_16", "avatar_17", "avatar_18", "avatar_19", "avatar_20", "avatar_21", "avatar_22", "avatar_23", "avatar_24", "avatar_25", "avatar_26")
+    "power-surge" to listOf("avatar_power_surge", "avatar_05", "avatar_07", "avatar_09", "avatar_11", "avatar_13", "avatar_15", "avatar_17", "avatar_19", "avatar_21", "avatar_23", "avatar_25"),
+    "frostlight" to listOf("avatar_frostlight", "avatar_06", "avatar_08", "avatar_10", "avatar_12", "avatar_14", "avatar_16", "avatar_18", "avatar_20", "avatar_22", "avatar_24", "avatar_26"),
+    "pixel-pulse" to listOf("avatar_pixel_pulse", "avatar_robot", "avatar_05", "avatar_06", "avatar_07", "avatar_08", "avatar_09", "avatar_10", "avatar_11", "avatar_12", "avatar_13", "avatar_14"),
+    "shadow-syndicate" to listOf("avatar_shadow_syndicate", "avatar_16", "avatar_17", "avatar_18", "avatar_19", "avatar_20", "avatar_21", "avatar_22", "avatar_23", "avatar_24", "avatar_25", "avatar_27")
 )
 
 private object EasterEggStore {
@@ -700,6 +700,10 @@ private fun avatarResource(id: String): Int = when (id) {
     "avatar_robot" -> R.drawable.avatar_robot
     "avatar_fox" -> R.drawable.avatar_fox
     "avatar_arcane_raccoon" -> R.drawable.avatar_arcane_raccoon
+    "avatar_power_surge" -> R.drawable.avatar_power_surge
+    "avatar_frostlight" -> R.drawable.avatar_frostlight
+    "avatar_pixel_pulse" -> R.drawable.avatar_pixel_pulse
+    "avatar_shadow_syndicate" -> R.drawable.avatar_shadow_syndicate
     "avatar_05" -> R.drawable.avatar_05
     "avatar_06" -> R.drawable.avatar_06
     "avatar_07" -> R.drawable.avatar_07
@@ -1966,7 +1970,7 @@ fun AvatarScreen(onBack: () -> Unit) {
                     row.forEach { id ->
                         val active = selected == id
                         Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.weight(1f).clickable { selected = id; ProfileStore.saveAvatar(context, id); FirebaseAuth.getInstance().currentUser?.let { ProfileCloudStore.save(context, it, id) } }) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) { PlayerAvatar(id, Modifier.size(112.dp).clip(CircleShape).border(if (active) 3.dp else 1.dp, if (active) Neon else DarkPurple, CircleShape)); Text(if (id == "avatar_neon_runner") "Neon Runner" else if (id == "avatar_neon_glasses") "Neon Vision" else if (id == "avatar_robot") "Trivia Bot" else if (id == "avatar_fox") "NRG Fox" else if (id == "avatar_arcane_raccoon") "Arcane Raccoon" else if (id == "avatar_25") "T. Rex" else if (id == "avatar_26") "Triceratops" else if (id == "avatar_27") "Raptor" else "NRG Avatar ${id.removePrefix("avatar_")}", color = if (active) Neon else Ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) { PlayerAvatar(id, Modifier.size(112.dp).clip(CircleShape).border(if (active) 3.dp else 1.dp, if (active) Neon else DarkPurple, CircleShape)); Text(if (id == "avatar_neon_runner") "Neon Runner" else if (id == "avatar_neon_glasses") "Neon Vision" else if (id == "avatar_robot") "Trivia Bot" else if (id == "avatar_fox") "NRG Fox" else if (id == "avatar_arcane_raccoon") "Arcane Raccoon" else if (id == "avatar_power_surge") "Power Champion" else if (id == "avatar_frostlight") "Frostlight Guide" else if (id == "avatar_pixel_pulse") "Pixel Bot" else if (id == "avatar_shadow_syndicate") "Shadow Mastermind" else if (id == "avatar_25") "T. Rex" else if (id == "avatar_26") "Triceratops" else if (id == "avatar_27") "Raptor" else "NRG Avatar ${id.removePrefix("avatar_")}", color = if (active) Neon else Ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
                         }
                     }
                 }
@@ -2913,10 +2917,10 @@ private fun ShopScreen(onBack: () -> Unit) {
     val themes = listOf(
         ShopThemeItem("neon", "Neon Core", "The classic High NRG look.", Neon, "avatar_neon_runner", "⚡", true),
         ShopThemeItem("storybook", "Enchanted Storybook", "A clever magical theme with a matching avatar.", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
-        ShopThemeItem("power-surge", "Power Surge", "Original superhero energy.", Color(0xFF4DA6FF), "avatar_05", "✦", true),
-        ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration.", Color(0xFF57E6D2), "avatar_06", "❄", true),
-        ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade energy.", Color(0xFFFF9D3D), "avatar_robot", "▣", true),
-        ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy.", Color(0xFFFF426D), "avatar_27", "◆", true)
+        ShopThemeItem("power-surge", "Power Surge", "Original superhero energy.", Color(0xFF4DA6FF), "avatar_power_surge", "✦", true),
+        ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration.", Color(0xFF57E6D2), "avatar_frostlight", "❄", true),
+        ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade energy.", Color(0xFFFF9D3D), "avatar_pixel_pulse", "▣", true),
+        ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy.", Color(0xFFFF426D), "avatar_shadow_syndicate", "◆", true)
     )
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding().imePadding()) {
         Spacer(Modifier.height(32.dp))
