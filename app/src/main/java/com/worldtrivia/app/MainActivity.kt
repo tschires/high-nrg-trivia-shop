@@ -3025,11 +3025,11 @@ private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}
             item { Text("THEMES & COSMETICS", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.3.sp, modifier = Modifier.padding(top = 12.dp)) }
             items(themes) { theme ->
                 val active = equipped == theme.id
-                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.fillMaxWidth()) {
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.fillMaxWidth().clickable(enabled = theme.available && !active) { ShopStore.equipTheme(context, theme.id); equipped = theme.id; onThemeChanged(theme.id) }) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(54.dp).clip(CircleShape).background(theme.accent), contentAlignment = Alignment.Center) { Text(theme.emoji, fontSize = 25.sp) }
                         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(theme.name, color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text(theme.description, color = Muted, fontSize = 11.sp); Text(if (active) "EQUIPPED" else "BETA FREE", color = if (active) Neon else theme.accent, fontWeight = FontWeight.Black, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp)) }
-                        TextButton(enabled = theme.available && !active, onClick = { ShopStore.equipTheme(context, theme.id); equipped = theme.id; onThemeChanged(theme.id) }) { Text(if (active) "ON" else "EQUIP", color = Neon, fontWeight = FontWeight.Black, fontSize = 10.sp) }
+                        Text(if (active) "ON" else "EQUIP", color = if (theme.available) Neon else Muted, fontWeight = FontWeight.Black, fontSize = 10.sp)
                     }
                 }
             }
