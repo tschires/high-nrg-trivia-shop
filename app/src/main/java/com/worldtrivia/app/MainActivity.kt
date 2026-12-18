@@ -657,6 +657,7 @@ private fun avatarResource(id: String): Int = when (id) {
     "avatar_neon_glasses" -> R.drawable.avatar_neon_glasses
     "avatar_robot" -> R.drawable.avatar_robot
     "avatar_fox" -> R.drawable.avatar_fox
+    "avatar_arcane_raccoon" -> R.drawable.avatar_arcane_raccoon
     "avatar_05" -> R.drawable.avatar_05
     "avatar_06" -> R.drawable.avatar_06
     "avatar_07" -> R.drawable.avatar_07
@@ -1889,7 +1890,7 @@ fun AvatarScreen(onBack: () -> Unit) {
             onBack()
         }
     }
-    val avatars = listOf("avatar_neon_runner", "avatar_neon_glasses", "avatar_robot", "avatar_fox") + (5..27).map { "avatar_%02d".format(it) }
+    val avatars = listOf("avatar_neon_runner", "avatar_neon_glasses", "avatar_robot", "avatar_fox", "avatar_arcane_raccoon") + (5..27).map { "avatar_%02d".format(it) }
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
         Spacer(Modifier.height(32.dp)); Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Ink, modifier = Modifier.size(24.dp).clickable { onBack() }); Spacer(Modifier.width(14.dp)); Text("CHOOSE AVATAR", color = Neon, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp, fontSize = 13.sp) }
         Text("Show your energy.", color = Ink, fontWeight = FontWeight.Black, fontSize = 34.sp, modifier = Modifier.padding(top = 22.dp)); Text("Pick a High NRG avatar or upload your own image.", color = Muted, modifier = Modifier.padding(top = 8.dp))
@@ -1899,7 +1900,7 @@ fun AvatarScreen(onBack: () -> Unit) {
                     row.forEach { id ->
                         val active = selected == id
                         Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.weight(1f).clickable { selected = id; ProfileStore.saveAvatar(context, id); FirebaseAuth.getInstance().currentUser?.let { ProfileCloudStore.save(context, it, id) } }) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) { PlayerAvatar(id, Modifier.size(112.dp).clip(CircleShape).border(if (active) 3.dp else 1.dp, if (active) Neon else DarkPurple, CircleShape)); Text(if (id == "avatar_neon_runner") "Neon Runner" else if (id == "avatar_neon_glasses") "Neon Vision" else if (id == "avatar_robot") "Trivia Bot" else if (id == "avatar_fox") "NRG Fox" else if (id == "avatar_25") "T. Rex" else if (id == "avatar_26") "Triceratops" else if (id == "avatar_27") "Raptor" else "NRG Avatar ${id.removePrefix("avatar_")}", color = if (active) Neon else Ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) { PlayerAvatar(id, Modifier.size(112.dp).clip(CircleShape).border(if (active) 3.dp else 1.dp, if (active) Neon else DarkPurple, CircleShape)); Text(if (id == "avatar_neon_runner") "Neon Runner" else if (id == "avatar_neon_glasses") "Neon Vision" else if (id == "avatar_robot") "Trivia Bot" else if (id == "avatar_fox") "NRG Fox" else if (id == "avatar_arcane_raccoon") "Arcane Raccoon" else if (id == "avatar_25") "T. Rex" else if (id == "avatar_26") "Triceratops" else if (id == "avatar_27") "Raptor" else "NRG Avatar ${id.removePrefix("avatar_")}", color = if (active) Neon else Ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
                         }
                     }
                 }
@@ -2831,11 +2832,16 @@ private fun ShopScreen(onBack: () -> Unit) {
     var equipped by remember { mutableStateOf(ShopStore.equippedTheme(context)) }
     val themes = listOf(
         ShopThemeItem("neon", "Neon Core", "The classic High NRG look.", Neon, "avatar_neon_runner", "⚡", true),
-        ShopThemeItem("arcade", "Neon Arcade", "Arcade trivia, matching avatar, and profile badge.", Color(0xFFB66CFF), "avatar_robot", "🕹️", true),
+        ShopThemeItem("storybook", "Enchanted Storybook", "A clever magical theme with a matching avatar.", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
         ShopThemeItem("movie-night", "Movie Night", "A cinematic theme for movie fans.", Color(0xFFFF4D8D), "avatar_fox", "🎬", true),
         ShopThemeItem("stadium", "Stadium Lights", "A high-energy sports theme.", Color(0xFFFFA62B), "avatar_25", "🏆", true)
     )
     val freePacks = listOf("general", "movies", "music")
+    val packAvatars = mapOf(
+        "general" to listOf("avatar_neon_runner", "avatar_neon_glasses", "avatar_robot", "avatar_05", "avatar_06", "avatar_07", "avatar_08", "avatar_09", "avatar_10", "avatar_11", "avatar_12", "avatar_13"),
+        "movies" to listOf("avatar_fox", "avatar_14", "avatar_15", "avatar_16", "avatar_17", "avatar_18", "avatar_19", "avatar_20", "avatar_21", "avatar_22", "avatar_23", "avatar_24"),
+        "music" to listOf("avatar_arcane_raccoon", "avatar_25", "avatar_26", "avatar_27", "avatar_05", "avatar_08", "avatar_11", "avatar_14", "avatar_17", "avatar_20", "avatar_23", "avatar_neon_glasses")
+    )
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding().imePadding()) {
         Spacer(Modifier.height(32.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2848,7 +2854,10 @@ private fun ShopScreen(onBack: () -> Unit) {
             item { Text("FREE FOREVER", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.3.sp) }
             items(freePacks) { id ->
                 Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Text(packIcon(id), fontSize = 26.sp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(packLabel(id), color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text("Full pack included for every player", color = Muted, fontSize = 11.sp) }; Text("FREE", color = Neon, fontWeight = FontWeight.Black, fontSize = 11.sp) }
+                    Column(Modifier.padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) { Text(packIcon(id), fontSize = 26.sp); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(packLabel(id), color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text("Full pack + 12 matching avatars", color = Muted, fontSize = 11.sp) }; Text("FREE", color = Neon, fontWeight = FontWeight.Black, fontSize = 11.sp) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(top = 12.dp)) { packAvatars.getValue(id).take(6).forEach { avatar -> PlayerAvatar(avatar, Modifier.size(34.dp).clip(CircleShape)) }; Text("+6", color = packColor(id), fontWeight = FontWeight.Black, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterVertically)) }
+                    }
                 }
             }
             item { Text("THEMES & COSMETICS", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.3.sp, modifier = Modifier.padding(top = 12.dp)) }
