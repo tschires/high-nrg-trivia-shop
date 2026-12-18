@@ -174,7 +174,7 @@ private data class PlayerStats(val localGames: Int, val localPoints: Int, val lo
 }
 private data class AppSettings(val sound: Boolean, val haptics: Boolean, val musicVolume: Float, val effectsVolume: Float, val notifications: Boolean)
 private data class ProfilePrivacy(val publicProfile: Boolean, val showAge: Boolean, val showLocation: Boolean, val showBio: Boolean)
-private data class CloudRanking(val uid: String, val name: String, val localPoints: Int, val globalPoints: Int, val totalPoints: Int, val weeklyPoints: Int, val monthlyPoints: Int, val avatar: String)
+private data class CloudRanking(val uid: String, val name: String, val localPoints: Int, val globalPoints: Int, val totalPoints: Int, val weeklyPoints: Int, val monthlyPoints: Int, val avatar: String, val country: String = "")
 private data class MatchRecord(val mode: String, val score: Int, val correct: Int, val total: Int, val createdAt: Long)
 private data class FriendActivity(val name: String, val text: String, val createdAt: Long)
 private data class RoomChatMessage(val uid: String, val name: String, val text: String, val announcement: Boolean = false, val reaction: Boolean = false, val createdAt: Long = 0L)
@@ -200,10 +200,21 @@ private data class PublicProfile(
     val answered: Int = 0,
     val streak: Int = 0,
     val xp: Int = 0,
-    val isAdmin: Boolean = false
+    val isAdmin: Boolean = false,
+    val country: String = ""
 )
 private data class Achievement(val title: String, val detail: String, val unlocked: Boolean, val badge: String)
 private data class ShopThemeItem(val id: String, val name: String, val description: String, val accent: Color, val avatar: String, val emoji: String, val available: Boolean)
+private data class CountryOption(val code: String, val name: String, val flag: String)
+
+private fun countryFlag(code: String): String = code.uppercase(Locale.US).takeIf { it.length == 2 && it.all(Char::isLetter) }
+    ?.map { String(Character.toChars(0x1F1E6 + it.code - 'A'.code)) }?.joinToString("") ?: "🌐"
+
+private val COUNTRY_OPTIONS: List<CountryOption> by lazy {
+    listOf(CountryOption("", "Prefer not to say", "🌐")) + Locale.getISOCountries().map { code ->
+        CountryOption(code, Locale("", code).displayCountry, countryFlag(code))
+    }.sortedBy { it.name }
+}
 
 private object ShopStore {
     private const val PREFS = "high_nrg_shop"
@@ -691,12 +702,14 @@ private object ProfileStore {
     fun saveName(context: Context, name: String) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("name", name.trim()).apply() }
     fun age(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("age", "") ?: ""
     fun location(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("location", "") ?: ""
+    fun country(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("country", "") ?: ""
     fun bio(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("bio", "") ?: ""
-    fun saveProfile(context: Context, name: String, age: String, location: String, bio: String) {
+    fun saveProfile(context: Context, name: String, age: String, location: String, country: String, bio: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("name", name.trim())
             .putString("age", age.trim())
             .putString("location", location.trim())
+            .putString("country", country.trim().uppercase(Locale.US))
             .putString("bio", bio.trim())
             .apply()
     }
@@ -850,6 +863,7 @@ private object ProfileCloudStore {
             "name" to ProfileStore.name(context),
             "age" to ProfileStore.age(context),
             "location" to ProfileStore.location(context),
+            "country" to ProfileStore.country(context),
             "bio" to ProfileStore.bio(context),
             "avatar" to if (avatar.startsWith("uri:")) null else avatar,
             "games" to stats.games,
@@ -875,12 +889,13 @@ private object ProfileCloudStore {
             "showBio" to privacy.showBio
         )
         db.collection("profiles").document(user.uid).set(profile, SetOptions.merge())
-        db.collection("leaderboards").document(user.uid).set(mapOf("name" to ProfileStore.name(context), "points" to stats.points, "localPoints" to stats.localPoints, "globalPoints" to stats.globalPoints, "publicProfile" to privacy.publicProfile, "avatar" to publicAvatar), SetOptions.merge())
+        db.collection("leaderboards").document(user.uid).set(mapOf("name" to ProfileStore.name(context), "points" to stats.points, "localPoints" to stats.localPoints, "globalPoints" to stats.globalPoints, "publicProfile" to privacy.publicProfile, "avatar" to publicAvatar, "country" to ProfileStore.country(context)), SetOptions.merge())
         db.collection("publicProfiles").document(user.uid).set(mapOf(
             "name" to ProfileStore.name(context),
             "avatar" to publicAvatar,
             "age" to if (privacy.showAge) ProfileStore.age(context) else "",
             "location" to if (privacy.showLocation) ProfileStore.location(context) else "",
+            "country" to if (privacy.showLocation) ProfileStore.country(context) else "",
             "bio" to if (privacy.showBio) ProfileStore.bio(context) else "",
             "points" to stats.points,
             "level" to stats.level,
@@ -909,7 +924,7 @@ private object ProfileCloudStore {
                 onComplete(null)
                 return@addOnSuccessListener
             }
-            ProfileStore.saveProfile(context, snapshot.getString("name") ?: ProfileStore.name(context), snapshot.getString("age") ?: "", snapshot.getString("location") ?: "", snapshot.getString("bio") ?: "")
+            ProfileStore.saveProfile(context, snapshot.getString("name") ?: ProfileStore.name(context), snapshot.getString("age") ?: "", snapshot.getString("location") ?: "", snapshot.getString("country") ?: "", snapshot.getString("bio") ?: "")
             val avatar = snapshot.getString("avatar") ?: ProfileStore.avatar(context)
             ProfileStore.saveAvatar(context, avatar)
             val localPoints = snapshot.getLong("localPoints")?.toInt() ?: snapshot.getLong("points")?.toInt() ?: 0
@@ -928,7 +943,7 @@ private object ProfileCloudStore {
                 onComplete(snapshot.documents.map { doc ->
                     val local = doc.getLong("localPoints")?.toInt() ?: doc.getLong("points")?.toInt() ?: 0
                     val global = doc.getLong("globalPoints")?.toInt() ?: 0
-                    CloudRanking(doc.id, doc.getString("name") ?: "Player", local, global, local + global, doc.getLong("weeklyPoints")?.toInt() ?: 0, doc.getLong("monthlyPoints")?.toInt() ?: 0, doc.getString("avatar") ?: "avatar_neon_runner")
+                    CloudRanking(doc.id, doc.getString("name") ?: "Player", local, global, local + global, doc.getLong("weeklyPoints")?.toInt() ?: 0, doc.getLong("monthlyPoints")?.toInt() ?: 0, doc.getString("avatar") ?: "avatar_neon_runner", doc.getString("country") ?: "")
                 }.sortedByDescending { it.totalPoints }.take(10))
             }
             .addOnFailureListener { onComplete(emptyList()) }
@@ -938,7 +953,7 @@ private object ProfileCloudStore {
             onComplete(snapshot?.documents?.map { doc ->
                 val local = doc.getLong("localPoints")?.toInt() ?: doc.getLong("points")?.toInt() ?: 0
                 val global = doc.getLong("globalPoints")?.toInt() ?: 0
-                CloudRanking(doc.id, doc.getString("name") ?: "Player", local, global, local + global, doc.getLong("weeklyPoints")?.toInt() ?: 0, doc.getLong("monthlyPoints")?.toInt() ?: 0, doc.getString("avatar") ?: "avatar_neon_runner")
+                CloudRanking(doc.id, doc.getString("name") ?: "Player", local, global, local + global, doc.getLong("weeklyPoints")?.toInt() ?: 0, doc.getLong("monthlyPoints")?.toInt() ?: 0, doc.getString("avatar") ?: "avatar_neon_runner", doc.getString("country") ?: "")
             }?.sortedByDescending { it.totalPoints }?.take(10).orEmpty())
         }
 }
@@ -1002,6 +1017,7 @@ private object FriendsStore {
                     age = it["age"]?.toString() ?: "",
                     location = it["location"]?.toString() ?: "",
                     bio = it["bio"]?.toString() ?: "",
+                    country = it["country"]?.toString() ?: "",
                     points = (it["points"] as? Number)?.toInt() ?: 0,
                     level = (it["level"] as? Number)?.toInt() ?: 1,
                     localGames = (it["localGames"] as? Number)?.toInt() ?: 0,
@@ -1702,7 +1718,7 @@ fun RankingsScreen(onTab: (String) -> Unit, onProfile: (String) -> Unit) {
                             Text("No public scores yet.", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 18.dp))
                             Text(if (currentUserId == null) "Create an account and finish a round to appear here." else "Finish a round to claim your first score.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 12.dp))
                         } else visibleRankings.forEachIndexed { index, entry ->
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onProfile(entry.uid) }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) { Text((index + 1).toString(), color = if (index == 0) Neon else Muted, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.width(32.dp)); PlayerAvatar(entry.avatar, Modifier.size(34.dp).clip(CircleShape)); Spacer(Modifier.width(12.dp)); Text(entry.name, color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); Text("${scoreFor(entry)} pts", color = Muted, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onProfile(entry.uid) }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) { Text((index + 1).toString(), color = if (index == 0) Neon else Muted, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.width(32.dp)); PlayerAvatar(entry.avatar, Modifier.size(34.dp).clip(CircleShape)); Spacer(Modifier.width(12.dp)); Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { if (entry.country.isNotBlank()) Text(countryFlag(entry.country), fontSize = 18.sp, modifier = Modifier.padding(end = 6.dp)); Text(entry.name, color = Ink, fontWeight = FontWeight.Bold) }; Text("${scoreFor(entry)} pts", color = Muted, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                         }
                     }
                 }
@@ -1830,9 +1846,12 @@ fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () 
     var playerName by remember { mutableStateOf(ProfileStore.name(context)) }
     var age by remember { mutableStateOf(ProfileStore.age(context)) }
     var location by remember { mutableStateOf(ProfileStore.location(context)) }
+    var country by remember { mutableStateOf(ProfileStore.country(context)) }
     var bio by remember { mutableStateOf(ProfileStore.bio(context)) }
     var avatarId by remember { mutableStateOf(ProfileStore.avatar(context)) }
     var profileMessage by remember { mutableStateOf("") }
+    var countryMenuOpen by remember { mutableStateOf(false) }
+    val selectedCountry = COUNTRY_OPTIONS.firstOrNull { it.code == country } ?: COUNTRY_OPTIONS.first()
     val accountUser = remember { FirebaseAuth.getInstance().currentUser }
     val matchHistory by produceState<List<MatchRecord>>(initialValue = emptyList(), key1 = accountUser?.uid) {
         accountUser?.let { user -> ProfileCloudStore.loadMatches(user) { value = it } }
@@ -1844,6 +1863,7 @@ fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () 
                     playerName = ProfileStore.name(context)
                     age = ProfileStore.age(context)
                     location = ProfileStore.location(context)
+                    country = ProfileStore.country(context)
                     bio = ProfileStore.bio(context)
                     avatarId = loadedAvatar
                 }
@@ -1861,8 +1881,19 @@ fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () 
                     OutlinedTextField(value = age, onValueChange = { age = it.filter(Char::isDigit).take(3) }, label = { Text("Age") }, singleLine = true, modifier = Modifier.weight(0.35f), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Neon, unfocusedBorderColor = Muted, focusedLabelColor = Neon, cursorColor = Neon, focusedTextColor = Ink, unfocusedTextColor = Ink))
                     OutlinedTextField(value = location, onValueChange = { location = it }, label = { Text("Location") }, singleLine = true, modifier = Modifier.weight(0.65f), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Neon, unfocusedBorderColor = Muted, focusedLabelColor = Neon, cursorColor = Neon, focusedTextColor = Ink, unfocusedTextColor = Ink))
                 }
+                Box(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    OutlinedButton(onClick = { countryMenuOpen = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink), border = androidx.compose.foundation.BorderStroke(1.dp, Muted), shape = RoundedCornerShape(4.dp)) {
+                        Text("${selectedCountry.flag}  ${selectedCountry.name}", modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Start)
+                        Text("▾", color = Neon, fontWeight = FontWeight.Black)
+                    }
+                    DropdownMenu(expanded = countryMenuOpen, onDismissRequest = { countryMenuOpen = false }, modifier = Modifier.fillMaxWidth(0.92f), containerColor = Surface, tonalElevation = 8.dp) {
+                        COUNTRY_OPTIONS.forEach { option ->
+                            DropdownMenuItem(text = { Text("${option.flag}  ${option.name}", color = Ink) }, onClick = { country = option.code; countryMenuOpen = false })
+                        }
+                    }
+                }
                 OutlinedTextField(value = bio, onValueChange = { bio = it.take(120) }, label = { Text("Short bio") }, placeholder = { Text("Tell players about you") }, minLines = 2, maxLines = 3, modifier = Modifier.fillMaxWidth().padding(top = 10.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Neon, unfocusedBorderColor = Muted, focusedLabelColor = Neon, cursorColor = Neon, focusedTextColor = Ink, unfocusedTextColor = Ink))
-                NrgButton(text = "SAVE PROFILE", onClick = { ProfileStore.saveProfile(context, playerName, age, location, bio); accountUser?.let { ProfileCloudStore.save(context, it, avatarId) }; profileMessage = "Profile saved." }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                NrgButton(text = "SAVE PROFILE", onClick = { ProfileStore.saveProfile(context, playerName, age, location, country, bio); accountUser?.let { ProfileCloudStore.save(context, it, avatarId) }; profileMessage = "Profile saved." }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                 if (profileMessage.isNotBlank()) Text(profileMessage, color = Neon, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
                 accountUser?.let { NrgButton(text = "SHARE PROFILE / INVITE TO PLAY", onClick = { shareProfile(context, it.uid, playerName) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) }
                 NrgButton(text = if (FirebaseAuth.getInstance().currentUser == null) "CREATE PLAYER ACCOUNT" else "MANAGE PLAYER ACCOUNT", onClick = onAccount, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
@@ -2091,7 +2122,7 @@ private fun PublicProfileScreen(uid: String, onBack: () -> Unit) {
                     Text("LEVEL ${player.level} • ${player.points} POINTS", color = Neon, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.1.sp, modifier = Modifier.padding(top = 5.dp))
                     Text(profileTitle(PlayerStats(player.localGames, player.localPoints, player.correct, player.answered, player.globalGames, player.globalPoints, 0, 0, player.streak, player.xp)), color = Neon, fontWeight = FontWeight.Black, fontSize = 10.sp, letterSpacing = 1.2.sp, modifier = Modifier.padding(top = 7.dp))
                     friendship?.let { Text("FRIENDSHIP LEVEL ${it.friendshipLevel} • ${it.matchesPlayed} SHARED MATCHES", color = Neon, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp)) }
-                    if (player.age.isNotBlank() || player.location.isNotBlank()) Text(listOf(player.age.takeIf { it.isNotBlank() }?.let { "$it yrs" }, player.location.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" • "), color = Muted, modifier = Modifier.padding(top = 12.dp))
+                    if (player.age.isNotBlank() || player.location.isNotBlank() || player.country.isNotBlank()) Text(listOf(player.age.takeIf { it.isNotBlank() }?.let { "$it yrs" }, player.location.takeIf { it.isNotBlank() }, player.country.takeIf { it.isNotBlank() }?.let { "${countryFlag(it)} ${COUNTRY_OPTIONS.firstOrNull { option -> option.code == it }?.name ?: it}" }).filterNotNull().joinToString(" • "), color = Muted, modifier = Modifier.padding(top = 12.dp))
                     if (player.bio.isNotBlank()) Text(player.bio, color = Ink, modifier = Modifier.padding(top = 12.dp))
                 }
             }

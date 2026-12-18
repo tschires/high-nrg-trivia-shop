@@ -106,6 +106,7 @@ exports.getPublicProfile = onCall(async (request) => {
     avatar: String(data.avatar || "avatar_neon_runner"),
     age: data.showAge ? String(data.age || "") : "",
     location: data.showLocation ? String(data.location || "") : "",
+    country: data.showLocation ? String(data.country || "") : "",
     bio: data.showBio ? String(data.bio || "") : "",
     points: Number(data.points || 0),
     level: Number(data.level || 1),
