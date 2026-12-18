@@ -233,6 +233,15 @@ private fun themeBackgroundBrush(id: String): Brush = when (id) {
     else -> Brush.verticalGradient(listOf(Canvas, Color(0xFF100818), Canvas))
 }
 
+private fun themeBackgroundResource(id: String): Int = when (id) {
+    "storybook" -> R.drawable.theme_bg_storybook
+    "power-surge" -> R.drawable.theme_bg_power
+    "frostlight" -> R.drawable.theme_bg_frost
+    "pixel-pulse" -> R.drawable.theme_bg_pixel
+    "shadow-syndicate" -> R.drawable.theme_bg_shadow
+    else -> R.drawable.theme_bg_neon
+}
+
 private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
     ShopThemeItem("neon", "Neon Core", "Classic High NRG", Neon, "avatar_neon_runner", "⚡", true),
     ShopThemeItem("storybook", "Enchanted Storybook", "Magical trivia", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
@@ -1394,6 +1403,7 @@ fun HighNRGTriviaApp() {
     }
     Surface(modifier = Modifier.fillMaxSize().safeDrawingPadding(), color = if (appReady) themeCanvasColor(activeTheme) else Canvas) {
         Box(Modifier.fillMaxSize().background(themeBackgroundBrush(if (appReady) activeTheme else "neon"))) {
+        Image(painter = painterResource(themeBackgroundResource(activeTheme)), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(if (appReady) 0.34f else 0f))
         if (!appReady) {
             LaunchScreen()
         } else when (screen) {
