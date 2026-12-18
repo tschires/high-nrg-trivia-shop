@@ -1411,9 +1411,9 @@ fun HighNRGTriviaApp() {
             "results" -> ResultsScreen(score = resultScore, correct = resultCorrect, total = resultTotal, mode = if (dailyChallenge) "daily" else "local", bonusXp = resultBonus, onReplay = { screen = "game" }, onHome = { dailyChallenge = false; screen = "home" })
             "settings" -> SettingsScreen(onBack = { screen = "home" }, onWhatsNew = { screen = "whatsNew" })
             "whatsNew" -> WhatsNewScreen(onBack = { screen = "settings" })
-            "shop" -> ShopScreen(onBack = { screen = "home" })
+            "shop" -> ShopScreen(onBack = { screen = "home" }, onThemeChanged = { activeTheme = it })
             "packs" -> PackStoreScreen(onBack = { screen = "home" })
-            "avatar" -> AvatarScreen(onBack = { screen = "home" })
+            "avatar" -> AvatarScreen(onBack = { screen = "home" }, onThemeChanged = { activeTheme = it })
             "auth" -> AuthScreen(onBack = { screen = "home" })
             "friends" -> FriendsScreen(onBack = { screen = "home" }, onProfile = { profileUid = it; screen = "publicProfile" }, onRoomInvite = { invitedCode = it; screen = "rooms" })
             "publicProfile" -> PublicProfileScreen(uid = profileUid, onBack = { screen = "home" })
@@ -2005,7 +2005,7 @@ fun AuthScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun AvatarScreen(onBack: () -> Unit) {
+fun AvatarScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(ProfileStore.avatar(context)) }
     var packMenuOpen by remember { mutableStateOf(false) }
@@ -2043,7 +2043,7 @@ fun AvatarScreen(onBack: () -> Unit) {
                 themeChoices.forEach { theme ->
                     DropdownMenuItem(
                         text = { Text("${theme.emoji}  ${theme.name}", color = Ink, fontWeight = FontWeight.Bold) },
-                        onClick = { packMenuOpen = false; selectedTheme = theme.id; ShopStore.equipTheme(context, theme.id) }
+                        onClick = { packMenuOpen = false; selectedTheme = theme.id; ShopStore.equipTheme(context, theme.id); onThemeChanged(theme.id) }
                     )
                 }
             }
@@ -2968,7 +2968,7 @@ private fun AdminToolsScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun ShopScreen(onBack: () -> Unit) {
+private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}) {
     val context = LocalContext.current
     val user = FirebaseAuth.getInstance().currentUser
     var equipped by remember { mutableStateOf(ShopStore.equippedTheme(context)) }
@@ -2996,7 +2996,7 @@ private fun ShopScreen(onBack: () -> Unit) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(54.dp).clip(CircleShape).background(theme.accent), contentAlignment = Alignment.Center) { Text(theme.emoji, fontSize = 25.sp) }
                         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(theme.name, color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text(theme.description, color = Muted, fontSize = 11.sp); Text(if (active) "EQUIPPED" else "BETA FREE", color = if (active) Neon else theme.accent, fontWeight = FontWeight.Black, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp)) }
-                        TextButton(enabled = theme.available && !active, onClick = { ShopStore.equipTheme(context, theme.id); equipped = theme.id; ProfileStore.saveAvatar(context, theme.avatar); user?.let { ProfileCloudStore.save(context, it, theme.avatar) } }) { Text(if (active) "ON" else "EQUIP", color = Neon, fontWeight = FontWeight.Black, fontSize = 10.sp) }
+                        TextButton(enabled = theme.available && !active, onClick = { ShopStore.equipTheme(context, theme.id); equipped = theme.id; onThemeChanged(theme.id); ProfileStore.saveAvatar(context, theme.avatar); user?.let { ProfileCloudStore.save(context, it, theme.avatar) } }) { Text(if (active) "ON" else "EQUIP", color = Neon, fontWeight = FontWeight.Black, fontSize = 10.sp) }
                     }
                 }
             }
