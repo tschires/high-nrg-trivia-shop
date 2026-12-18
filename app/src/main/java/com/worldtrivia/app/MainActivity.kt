@@ -889,7 +889,7 @@ private object ProfileCloudStore {
             "showBio" to privacy.showBio
         )
         db.collection("profiles").document(user.uid).set(profile, SetOptions.merge())
-        db.collection("leaderboards").document(user.uid).set(mapOf("name" to ProfileStore.name(context), "points" to stats.points, "localPoints" to stats.localPoints, "globalPoints" to stats.globalPoints, "publicProfile" to privacy.publicProfile, "avatar" to publicAvatar, "country" to ProfileStore.country(context)), SetOptions.merge())
+        db.collection("leaderboards").document(user.uid).set(mapOf("name" to ProfileStore.name(context), "points" to stats.points, "localPoints" to stats.localPoints, "globalPoints" to stats.globalPoints, "publicProfile" to privacy.publicProfile, "avatar" to publicAvatar, "country" to if (privacy.showLocation) ProfileStore.country(context) else ""), SetOptions.merge())
         db.collection("publicProfiles").document(user.uid).set(mapOf(
             "name" to ProfileStore.name(context),
             "avatar" to publicAvatar,
