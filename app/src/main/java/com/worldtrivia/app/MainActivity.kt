@@ -222,9 +222,7 @@ private fun themeCanvasColor(id: String): Color = when (id) {
 
 private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
     ShopThemeItem("neon", "Neon Core", "Classic High NRG", Neon, "avatar_neon_runner", "⚡", true),
-    ShopThemeItem("storybook", "Enchanted Storybook", "Magical trivia", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
-    ShopThemeItem("movie-night", "Movie Night", "Cinematic energy", Color(0xFFFF4D8D), "avatar_fox", "🎬", true),
-    ShopThemeItem("stadium", "Stadium Lights", "Game-day energy", Color(0xFFFFA62B), "avatar_25", "🏆", true)
+    ShopThemeItem("storybook", "Enchanted Storybook", "Magical trivia", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true)
 )
 
 private val PACK_AVATARS = mapOf(
@@ -1939,7 +1937,7 @@ fun AvatarScreen(onBack: () -> Unit) {
             OutlinedButton(onClick = { packMenuOpen = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink), border = androidx.compose.foundation.BorderStroke(1.dp, Neon)) {
                 Text("DOWNLOADED PACK  ${packIcon(selectedPack)}  ${packLabel(selectedPack)}", color = Neon, fontWeight = FontWeight.Black, fontSize = 11.sp)
             }
-            DropdownMenu(expanded = packMenuOpen, onDismissRequest = { packMenuOpen = false }) {
+            DropdownMenu(expanded = packMenuOpen, onDismissRequest = { packMenuOpen = false }, modifier = Modifier.fillMaxWidth(0.92f), containerColor = Surface, tonalElevation = 8.dp) {
                 packChoices.forEach { pack ->
                     DropdownMenuItem(
                         text = { Text("${packIcon(pack)}  ${packLabel(pack)} · 12 avatars", color = Ink, fontWeight = FontWeight.Bold) },
@@ -2874,9 +2872,7 @@ private fun ShopScreen(onBack: () -> Unit) {
     var equipped by remember { mutableStateOf(ShopStore.equippedTheme(context)) }
     val themes = listOf(
         ShopThemeItem("neon", "Neon Core", "The classic High NRG look.", Neon, "avatar_neon_runner", "⚡", true),
-        ShopThemeItem("storybook", "Enchanted Storybook", "A clever magical theme with a matching avatar.", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
-        ShopThemeItem("movie-night", "Movie Night", "A cinematic theme for movie fans.", Color(0xFFFF4D8D), "avatar_fox", "🎬", true),
-        ShopThemeItem("stadium", "Stadium Lights", "A high-energy sports theme.", Color(0xFFFFA62B), "avatar_25", "🏆", true)
+        ShopThemeItem("storybook", "Enchanted Storybook", "A clever magical theme with a matching avatar.", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true)
     )
     val freePacks = listOf("general", "movies", "music")
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding().imePadding()) {
