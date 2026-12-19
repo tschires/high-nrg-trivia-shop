@@ -549,26 +549,11 @@ private object QuestionBank {
     fun sourceKey(pack: String, text: String): String = "$pack:${text.trim().lowercase()}"
     fun sourceDocumentId(pack: String, text: String): String = "asset_${pack}_${text.trim().lowercase().hashCode().toUInt().toString(16)}"
 
-    fun builtInForAdmin(context: Context, pack: String): List<Map<String, String>> {
-        val source = JSONArray(context.assets.open("packs/$pack.json").bufferedReader().use { it.readText() })
-        return buildList {
-            for (index in 0 until source.length()) {
-                val item = source.getJSONObject(index)
-                val text = item.optString("question").trim()
-                val answer = item.optString("answer").trim()
-                if (text.isNotBlank() && answer.isNotBlank()) add(mapOf(
-                    "sourceKey" to sourceKey(pack, text), "pack" to pack, "category" to item.optString("category", "General"),
-                    "question" to text, "answer" to answer, "aliases" to (0 until (item.optJSONArray("acceptedAnswers")?.length() ?: 0)).mapNotNull { item.optJSONArray("acceptedAnswers")?.optString(it)?.trim()?.takeIf(String::isNotBlank) }.joinToString(", "),
-                    "source" to item.optString("source", "High NRG Trivia pack")
-                ))
-            }
-        }
-    }
+    private fun assetNames(pack: String): List<String> = if (pack == "general") listOf("general_easy", "general_medium", "general_hard") else listOf(pack)
 
-    fun load(context: Context, pack: String, limit: Int = 5): List<Question> {
-        val json = context.assets.open("packs/$pack.json").bufferedReader().use { it.readText() }
-        val source = JSONArray(json)
-        val raw = buildList {
+    private fun readRaw(context: Context, assetName: String): List<RawQuestion> {
+        val source = JSONArray(context.assets.open("packs/$assetName.json").bufferedReader().use { it.readText() })
+        return buildList {
             for (index in 0 until source.length()) {
                 val item = source.getJSONObject(index)
                 val text = item.optString("question").trim()
@@ -576,18 +561,29 @@ private object QuestionBank {
                 if (text.isNotEmpty() && answer.isNotEmpty()) {
                     val aliases = item.optJSONArray("acceptedAnswers")
                     val acceptedAnswers = buildList {
-                        if (aliases != null) {
-                            for (aliasIndex in 0 until aliases.length()) {
-                                val alias = (aliases.opt(aliasIndex) as? String)?.trim().orEmpty()
-                                if (alias.isNotEmpty()) add(alias)
-                            }
-                        }
+                        if (aliases != null) for (aliasIndex in 0 until aliases.length()) aliases.optString(aliasIndex).trim().takeIf { it.isNotEmpty() }?.let(::add)
                     }
-                    add(RawQuestion(item.optString("category", "General"), text, answer,
-                        item.optString("source", "High NRG Trivia pack"), acceptedAnswers))
+                    add(RawQuestion(item.optString("category", "General"), text, answer, item.optString("source", "High NRG Trivia pack"), acceptedAnswers))
                 }
             }
         }
+    }
+
+    fun builtInForAdmin(context: Context, pack: String): List<Map<String, String>> {
+        return assetNames(pack).flatMap { asset -> readRaw(context, asset).map { item -> mapOf(
+            "sourceKey" to sourceKey(pack, item.text), "pack" to pack, "category" to item.category,
+            "question" to item.text, "answer" to item.answer, "aliases" to item.acceptedAnswers.joinToString(", "), "source" to item.source
+        ) } }.distinctBy { it["question"]?.lowercase() }
+    }
+
+    fun load(context: Context, pack: String, limit: Int = 5): List<Question> {
+        val pools = assetNames(pack).map { readRaw(context, it).shuffled().toMutableList() }
+        val raw = if (pack == "general") buildList {
+            repeat(minOf(limit, pools.sumOf { it.size })) {
+                val available = pools.filter { it.isNotEmpty() }
+                if (available.isNotEmpty()) add(available.random().removeAt(0))
+            }
+        } else pools.flatten().shuffled().take(limit)
         val answerPool = raw.map { it.answer }.distinct()
         val random = kotlin.random.Random(System.nanoTime())
         return raw.shuffled().distinctBy { it.text.lowercase() }.take(limit).mapNotNull { item ->
