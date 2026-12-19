@@ -3105,7 +3105,25 @@ private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}
         }
     }
     previewTheme?.let { theme ->
-        AlertDialog(onDismissRequest = { previewTheme = null }, containerColor = Surface, title = { Text("${theme.emoji}  ${theme.name}", color = Ink, fontWeight = FontWeight.Black) }, text = { Text(if (theme.available) "Preview this theme before equipping it. Themes change the app background, colors, and button style." else "This premium theme is planned for a future release and is locked during beta.", color = Muted) }, confirmButton = { TextButton(enabled = theme.available && equipped != theme.id, onClick = { ShopStore.equipTheme(context, theme.id); ShopStore.markThemeUsed(context, theme.id); equipped = theme.id; onThemeChanged(theme.id); previewTheme = null }) { Text(if (equipped == theme.id) "EQUIPPED" else if (theme.available) "EQUIP" else "LOCKED", color = if (theme.available) Neon else Muted, fontWeight = FontWeight.Bold) } }, dismissButton = { TextButton(onClick = { previewTheme = null }) { Text("CLOSE", color = Ink) } })
+        AlertDialog(
+            onDismissRequest = { previewTheme = null },
+            containerColor = Surface,
+            title = { Text("${theme.emoji}  ${theme.name}", color = Ink, fontWeight = FontWeight.Black) },
+            text = {
+                Column {
+                    Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp)).background(themeBackgroundBrush(theme.id))) {
+                        Image(painterResource(themeBackgroundResource(theme.id)), contentDescription = "${theme.name} preview", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(.55f))
+                        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                            Column { Text("HIGH NRG", color = theme.accent, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 20.sp); Text("TRIVIA", color = Ink, fontWeight = FontWeight.Black, letterSpacing = 3.sp, fontSize = 14.sp) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(theme.accent).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("PLAY", color = Black, fontWeight = FontWeight.Black, fontSize = 11.sp) }; Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, theme.accent, RoundedCornerShape(12.dp)).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("ROOMS", color = Ink, fontWeight = FontWeight.Black, fontSize = 11.sp) } }
+                        }
+                    }
+                    Text(if (theme.available) "This preview shows the background, colors, and button style before you equip the theme." else "This premium theme is planned for a future release and is locked during beta.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+                }
+            },
+            confirmButton = { TextButton(enabled = theme.available && equipped != theme.id, onClick = { ShopStore.equipTheme(context, theme.id); ShopStore.markThemeUsed(context, theme.id); equipped = theme.id; onThemeChanged(theme.id); previewTheme = null }) { Text(if (equipped == theme.id) "EQUIPPED" else if (theme.available) "EQUIP" else "LOCKED", color = if (theme.available) Neon else Muted, fontWeight = FontWeight.Bold) } },
+            dismissButton = { TextButton(onClick = { previewTheme = null }) { Text("CLOSE", color = Ink) } }
+        )
     }
 }
 
