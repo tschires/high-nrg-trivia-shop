@@ -222,6 +222,10 @@ private object ShopStore {
     fun equipTheme(context: Context, id: String) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("theme", id).apply() }
     fun equippedPack(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("avatar_pack", "general") ?: "general"
     fun equipPack(context: Context, id: String) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("avatar_pack", id).apply() }
+    fun recentThemes(context: Context): List<String> = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("recent_themes", "")?.split(",")?.filter { it.isNotBlank() }.orEmpty()
+    fun markThemeUsed(context: Context, id: String) { val values = (listOf(id) + recentThemes(context)).distinct().take(5); context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("recent_themes", values.joinToString(",")).apply() }
+    fun favoriteThemes(context: Context): Set<String> = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet("favorite_themes", emptySet()).orEmpty()
+    fun toggleFavoriteTheme(context: Context, id: String): Set<String> { val values = favoriteThemes(context).toMutableSet(); if (!values.add(id)) values.remove(id); context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet("favorite_themes", values).apply(); return values }
 }
 
 private fun themeCanvasColor(id: String): Color = when (id) {
@@ -282,6 +286,18 @@ private object DailyChallengeStore {
     private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
     fun completedToday(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("completed", "") == today()
     fun markCompleted(context: Context) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("completed", today()).apply() }
+}
+
+private object DailyRewardStore {
+    private const val PREFS = "high_nrg_daily_reward"
+    private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    fun claim(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString("claimed", "") == today()) return false
+        prefs.edit().putString("claimed", today()).apply()
+        StatsStore.addBonusXp(context, 100)
+        return true
+    }
 }
 
 private fun matchDate(timestamp: Long): String = if (timestamp <= 0L) "Just now" else SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestamp))
@@ -433,6 +449,7 @@ private object MenuMusic {
             stop()
             return
         }
+        GameMusic.stop()
         if (player == null || currentTrack != track) {
             player?.release()
             currentTrack = track
@@ -473,6 +490,7 @@ private object GameMusic {
             stop()
             return
         }
+        MenuMusic.stop()
         if (player == null) startCurrent(context.applicationContext)
         val volume = .28f * SettingsStore.read(context).musicVolume
         player?.setVolume(volume, volume)
@@ -704,6 +722,23 @@ private object ProfileStore {
     }
     fun avatar(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("avatar", "avatar_neon_runner") ?: "avatar_neon_runner"
     fun saveAvatar(context: Context, avatar: String) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("avatar", avatar).apply() }
+    fun recentAvatars(context: Context): List<String> = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("recent_avatars", "")?.split(",")?.filter { it.isNotBlank() }.orEmpty()
+    fun markAvatarUsed(context: Context, id: String) { val values = (listOf(id) + recentAvatars(context)).distinct().take(5); context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("recent_avatars", values.joinToString(",")).apply() }
+    fun favoriteAvatars(context: Context): Set<String> = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet("favorite_avatars", emptySet()).orEmpty()
+    fun toggleFavoriteAvatar(context: Context, id: String): Set<String> { val values = favoriteAvatars(context).toMutableSet(); if (!values.add(id)) values.remove(id); context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet("favorite_avatars", values).apply(); return values }
+}
+
+private object ProfileDecorationStore {
+    private const val PREFS = "high_nrg_decorations"
+    fun title(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("title", "ROOKIE SPARK") ?: "ROOKIE SPARK"
+    fun border(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("border", "neon") ?: "neon"
+    fun save(context: Context, title: String, border: String) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("title", title).putString("border", border).apply() }
+}
+
+private fun decorationColor(id: String): Color = when (id) {
+    "purple" -> Color(0xFFC04DFF)
+    "gold" -> Color(0xFFFFD166)
+    else -> Neon
 }
 
 private fun avatarResource(id: String): Int = when (id) {
@@ -1416,6 +1451,7 @@ fun HighNRGTriviaApp() {
             "results" -> ResultsScreen(score = resultScore, correct = resultCorrect, total = resultTotal, mode = if (dailyChallenge) "daily" else "local", bonusXp = resultBonus, onReplay = { screen = "game" }, onHome = { dailyChallenge = false; screen = "home" })
             "settings" -> SettingsScreen(onBack = { screen = "home" }, onWhatsNew = { screen = "whatsNew" })
             "whatsNew" -> WhatsNewScreen(onBack = { screen = "settings" })
+            "history" -> GameHistoryScreen(onBack = { screen = "home" })
             "shop" -> ShopScreen(onBack = { screen = "home" }, onThemeChanged = { activeTheme = it })
             "packs" -> PackStoreScreen(onBack = { screen = "home" })
             "avatar" -> AvatarScreen(onBack = { screen = "home" }, onThemeChanged = { activeTheme = it })
@@ -1427,7 +1463,7 @@ fun HighNRGTriviaApp() {
             "global" -> GlobalMixScreen(onBack = { screen = "home" }, onProfile = { profileUid = it; screen = "publicProfile" })
             else -> when (tab) {
                 "rankings" -> RankingsScreen(onTab = { tab = it }, onProfile = { profileUid = it; screen = "publicProfile" })
-            "profile" -> ProfileScreen(onTab = { tab = it }, onSettings = { screen = "settings" }, onAvatar = { screen = "avatar" }, onAccount = { screen = "auth" }, onFriends = { screen = "friends" }, onAdmin = { screen = "admin" })
+            "profile" -> ProfileScreen(onTab = { tab = it }, onSettings = { screen = "settings" }, onAvatar = { screen = "avatar" }, onAccount = { screen = "auth" }, onFriends = { screen = "friends" }, onAdmin = { screen = "admin" }, onHistory = { screen = "history" })
                 else -> HomeScreen(onPlay = { selectedPack = it; dailyChallenge = false; screen = "game" }, onDaily = { selectedPack = "general"; dailyChallenge = true; screen = "game" }, onTab = { tab = it }, onSettings = { screen = "settings" }, onShop = { screen = "shop" }, onRooms = { screen = "rooms" }, onGlobalMix = { screen = "global" })
             }
         }
@@ -1522,6 +1558,8 @@ fun HomeScreen(onPlay: (String) -> Unit, onDaily: () -> Unit, onTab: (String) ->
     var onboardingStep by remember { mutableIntStateOf(0) }
     var inboxCount by remember { mutableIntStateOf(0) }
     var dailyRemaining by remember { mutableLongStateOf(0L) }
+    var loginReward by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { loginReward = DailyRewardStore.claim(context) }
     val liveRankings by produceState<List<CloudRanking>>(initialValue = emptyList()) {
         ProfileCloudStore.loadRankings { value = it }
     }
@@ -1564,6 +1602,7 @@ fun HomeScreen(onPlay: (String) -> Unit, onDaily: () -> Unit, onTab: (String) ->
             Text("Think fast.\nPlay worldwide.", fontWeight = FontWeight.ExtraBold, fontSize = 38.sp, lineHeight = 42.sp, color = Ink)
             Spacer(Modifier.height(12.dp))
             Text("Quick local matches, private rooms, and an always-open Global Mix.", color = Muted, fontSize = 16.sp)
+            if (loginReward) Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Purple), modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) { Text("DAILY LOGIN REWARD  +100 XP", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp, modifier = Modifier.padding(15.dp)) }
             Spacer(Modifier.height(26.dp))
             NrgButton(text = "PLAY LOCAL MATCH  →", onClick = { onPlay("general") }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
@@ -1829,7 +1868,7 @@ private fun FriendsScreen(onBack: () -> Unit, onProfile: (String) -> Unit, onRoo
 }
 
 @Composable
-fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () -> Unit, onAccount: () -> Unit, onFriends: () -> Unit, onAdmin: () -> Unit = {}) {
+fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () -> Unit, onAccount: () -> Unit, onFriends: () -> Unit, onAdmin: () -> Unit = {}, onHistory: () -> Unit = {}) {
     val context = LocalContext.current
     val stats = StatsStore.read(context)
     var playerName by remember { mutableStateOf(ProfileStore.name(context)) }
@@ -1839,6 +1878,9 @@ fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () 
     var bio by remember { mutableStateOf(ProfileStore.bio(context)) }
     var avatarId by remember { mutableStateOf(ProfileStore.avatar(context)) }
     var profileMessage by remember { mutableStateOf("") }
+    var decorationTitle by remember { mutableStateOf(ProfileDecorationStore.title(context)) }
+    var decorationBorder by remember { mutableStateOf(ProfileDecorationStore.border(context)) }
+    var decorationMenuOpen by remember { mutableStateOf(false) }
     var countryMenuOpen by remember { mutableStateOf(false) }
     val selectedCountry = COUNTRY_OPTIONS.firstOrNull { it.code == country } ?: COUNTRY_OPTIONS.first()
     val accountUser = remember { FirebaseAuth.getInstance().currentUser }
@@ -1863,8 +1905,15 @@ fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () 
         Spacer(Modifier.height(32.dp)); Row(verticalAlignment = Alignment.CenterVertically) { Text("YOUR PROFILE", color = Neon, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp, fontSize = 13.sp, modifier = Modifier.weight(1f)); Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Muted, modifier = Modifier.size(22.dp).clickable { onSettings() }) }
         LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp), modifier = Modifier.weight(1f)) {
             item {
-                Spacer(Modifier.height(18.dp)); Row(verticalAlignment = Alignment.CenterVertically) { PlayerAvatar(avatarId, Modifier.size(96.dp).clip(CircleShape).border(3.dp, packColor(if (stats.level >= 5) "movies" else "general"), CircleShape).clickable { onAvatar() }); Spacer(Modifier.width(16.dp)); Column { Text(playerName, color = Ink, fontWeight = FontWeight.Black, fontSize = 24.sp); Text(profileTitle(stats), color = Neon, fontWeight = FontWeight.Bold, fontSize = 12.sp); Text("Tap avatar to change", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold) } }
+                Spacer(Modifier.height(18.dp)); Row(verticalAlignment = Alignment.CenterVertically) { PlayerAvatar(avatarId, Modifier.size(96.dp).clip(CircleShape).border(3.dp, decorationColor(decorationBorder), CircleShape).clickable { onAvatar() }); Spacer(Modifier.width(16.dp)); Column { Text(playerName, color = Ink, fontWeight = FontWeight.Black, fontSize = 24.sp); Text(decorationTitle, color = Neon, fontWeight = FontWeight.Bold, fontSize = 12.sp); Text("Tap avatar to change", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold) } }
                 Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) { Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(48.dp).clip(CircleShape).border(2.dp, Neon, CircleShape).background(Purple), contentAlignment = Alignment.Center) { Text("⚡", fontSize = 23.sp) }; Spacer(Modifier.width(12.dp)); Column { Text("PROFILE DECORATION PREVIEW", color = Neon, fontWeight = FontWeight.Black, fontSize = 10.sp); Text("${profileTitle(stats)} · Level ${stats.level}", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("Badges and titles appear on your public profile.", color = Muted, fontSize = 10.sp) } } }
+                Box(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                    OutlinedButton(onClick = { decorationMenuOpen = true }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink), border = androidx.compose.foundation.BorderStroke(1.dp, decorationColor(decorationBorder))) { Text("TITLE  $decorationTitle  •  BORDER  ${decorationBorder.uppercase()}", modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Start, fontSize = 11.sp); Text("▾", color = Neon) }
+                    DropdownMenu(expanded = decorationMenuOpen, onDismissRequest = { decorationMenuOpen = false }, modifier = Modifier.fillMaxWidth(0.92f), containerColor = Surface) {
+                        listOf("ROOKIE SPARK", "TRIVIA ACE", "NEON CHAMPION", "GLOBAL LEGEND").forEach { title -> DropdownMenuItem(text = { Text("TITLE  $title", color = Ink) }, onClick = { decorationTitle = title; ProfileDecorationStore.save(context, decorationTitle, decorationBorder); decorationMenuOpen = false }) }
+                        listOf("neon", "purple", "gold").forEach { border -> DropdownMenuItem(text = { Text("BORDER  ${border.uppercase()}", color = decorationColor(border)) }, onClick = { decorationBorder = border; ProfileDecorationStore.save(context, decorationTitle, decorationBorder); decorationMenuOpen = false }) }
+                    }
+                }
                 OutlinedTextField(value = playerName, onValueChange = { playerName = it }, label = { Text("Player name") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 18.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Neon, unfocusedBorderColor = Muted, focusedLabelColor = Neon, cursorColor = Neon, focusedTextColor = Ink, unfocusedTextColor = Ink))
                 Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = age, onValueChange = { age = it.filter(Char::isDigit).take(3) }, label = { Text("Age") }, singleLine = true, modifier = Modifier.weight(0.35f), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Neon, unfocusedBorderColor = Muted, focusedLabelColor = Neon, cursorColor = Neon, focusedTextColor = Ink, unfocusedTextColor = Ink))
@@ -1887,6 +1936,7 @@ fun ProfileScreen(onTab: (String) -> Unit, onSettings: () -> Unit, onAvatar: () 
                 accountUser?.let { NrgButton(text = "SHARE PROFILE / INVITE TO PLAY", onClick = { shareProfile(context, it.uid, playerName) }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) }
                 NrgButton(text = if (FirebaseAuth.getInstance().currentUser == null) "CREATE PLAYER ACCOUNT" else "MANAGE PLAYER ACCOUNT", onClick = onAccount, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                 NrgButton(text = "FRIENDS & INVITES", onClick = onFriends, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                NrgButton(text = "FULL GAME HISTORY", onClick = onHistory, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                 if (isAdminAccount(accountUser)) NrgButton(text = "ADMIN QUESTION TOOLS", onClick = onAdmin, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
                 Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Purple), modifier = Modifier.fillMaxWidth().padding(top = 24.dp)) { Column(Modifier.padding(20.dp)) { Text("CURRENT STREAK", color = Neon, fontWeight = FontWeight.Bold, fontSize = 11.sp); Text("${stats.streak} games", color = Ink, fontWeight = FontWeight.Black, fontSize = 32.sp); Text("Keep playing to build your streak.", color = Muted); LinearProgressIndicator(progress = { (stats.streak.coerceAtMost(10) / 10f) }, modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(8.dp).clip(CircleShape), color = Neon, trackColor = DarkPurple) } }
                 Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) { Column(Modifier.padding(18.dp)) { Row(verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("PLAYER LEVEL", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp); Text("LEVEL ${stats.level}", color = Ink, fontWeight = FontWeight.Black, fontSize = 28.sp); Text("${stats.xp} XP", color = Muted, fontSize = 12.sp) }; Text("${(stats.levelProgress * 100).toInt()}%", color = Neon, fontWeight = FontWeight.Black, fontSize = 20.sp) }; LinearProgressIndicator(progress = { stats.levelProgress }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(8.dp).clip(CircleShape), color = Neon, trackColor = DarkPurple) } }
@@ -2027,9 +2077,33 @@ fun AuthScreen(onBack: () -> Unit) {
 }
 
 @Composable
+private fun GameHistoryScreen(onBack: () -> Unit) {
+    val user = FirebaseAuth.getInstance().currentUser
+    var matches by remember { mutableStateOf<List<MatchRecord>>(emptyList()) }
+    var loading by remember { mutableStateOf(user != null) }
+    LaunchedEffect(user?.uid) {
+        user?.let { ProfileCloudStore.loadMatches(it) { value -> matches = value; loading = false } } ?: run { loading = false }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
+        Spacer(Modifier.height(32.dp)); Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Ink, modifier = Modifier.size(24.dp).clickable { onBack() }); Spacer(Modifier.width(14.dp)); Text("GAME HISTORY", color = Neon, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp, fontSize = 13.sp) }
+        Text("Your recent rounds.", color = Ink, fontWeight = FontWeight.Black, fontSize = 34.sp, modifier = Modifier.padding(top = 22.dp))
+        Text("Scores, packs, and accuracy from your latest games.", color = Muted, modifier = Modifier.padding(top = 6.dp))
+        if (loading) Text("Loading history…", color = Muted, modifier = Modifier.padding(top = 28.dp))
+        else if (matches.isEmpty()) Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth().padding(top = 24.dp)) { Column(Modifier.padding(18.dp)) { Text("No games yet", color = Ink, fontWeight = FontWeight.Black, fontSize = 20.sp); Text("Finish a round while signed in and it will appear here.", color = Muted, modifier = Modifier.padding(top = 6.dp)) } }
+        else LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(matches) { match ->
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text(match.mode.uppercase(), color = Neon, fontWeight = FontWeight.Black, fontSize = 13.sp); Text("${match.correct}/${match.total} correct", color = Muted, fontSize = 12.sp); Text(matchDate(match.createdAt), color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp)) }; Text("${match.score} pts", color = Ink, fontWeight = FontWeight.Black, fontSize = 20.sp) } }
+            }
+        }
+        Spacer(Modifier.weight(1f)); Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
 fun AvatarScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(ProfileStore.avatar(context)) }
+    var favorites by remember { mutableStateOf(ProfileStore.favoriteAvatars(context)) }
     var packMenuOpen by remember { mutableStateOf(false) }
     var selectedTheme by remember { mutableStateOf(ShopStore.equippedTheme(context)) }
     val themeChoices = shopThemeChoices()
@@ -2044,13 +2118,14 @@ fun AvatarScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}) {
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
         Spacer(Modifier.height(32.dp)); Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Ink, modifier = Modifier.size(24.dp).clickable { onBack() }); Spacer(Modifier.width(14.dp)); Text("CHOOSE AVATAR", color = Neon, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp, fontSize = 13.sp) }
         Text("Show your energy.", color = Ink, fontWeight = FontWeight.Black, fontSize = 34.sp, modifier = Modifier.padding(top = 22.dp)); Text("Pick a High NRG avatar or upload your own image.", color = Muted, modifier = Modifier.padding(top = 8.dp))
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 24.dp, bottom = 18.dp), modifier = Modifier.weight(1f)) {
+        if (ProfileStore.recentAvatars(context).isNotEmpty()) Text("RECENTLY USED  ${ProfileStore.recentAvatars(context).joinToString(" • ")}", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 16.dp))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 14.dp, bottom = 18.dp), modifier = Modifier.weight(1f)) {
             items(themeAvatars.chunked(2)) { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
                     row.forEach { id ->
                         val active = selected == id
-                        Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.weight(1f).clickable { selected = id; ProfileStore.saveAvatar(context, id); FirebaseAuth.getInstance().currentUser?.let { ProfileCloudStore.save(context, it, id) } }) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) { PlayerAvatar(id, Modifier.size(112.dp).clip(CircleShape).border(if (active) 3.dp else 1.dp, if (active) Neon else DarkPurple, CircleShape)); Text(if (id == "avatar_neon_runner") "Neon Runner" else if (id == "avatar_neon_glasses") "Neon Vision" else if (id == "avatar_robot") "Trivia Bot" else if (id == "avatar_fox") "NRG Fox" else if (id == "avatar_arcane_raccoon") "Arcane Raccoon" else if (id == "avatar_power_surge") "Power Champion" else if (id == "avatar_frostlight") "Frostlight Guide" else if (id == "avatar_pixel_pulse") "Pixel Bot" else if (id == "avatar_shadow_syndicate") "Shadow Mastermind" else if (id == "avatar_25") "T. Rex" else if (id == "avatar_26") "Triceratops" else if (id == "avatar_27") "Raptor" else "NRG Avatar ${id.removePrefix("avatar_")}", color = if (active) Neon else Ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)) }
+                        Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.weight(1f).clickable { selected = id; ProfileStore.saveAvatar(context, id); ProfileStore.markAvatarUsed(context, id); FirebaseAuth.getInstance().currentUser?.let { ProfileCloudStore.save(context, it, id) } }) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(14.dp)) { PlayerAvatar(id, Modifier.size(112.dp).clip(CircleShape).border(if (active) 3.dp else 1.dp, if (active) Neon else DarkPurple, CircleShape)); Text(if (id == "avatar_neon_runner") "Neon Runner" else if (id == "avatar_neon_glasses") "Neon Vision" else if (id == "avatar_robot") "Trivia Bot" else if (id == "avatar_fox") "NRG Fox" else if (id == "avatar_arcane_raccoon") "Arcane Raccoon" else if (id == "avatar_power_surge") "Power Champion" else if (id == "avatar_frostlight") "Frostlight Guide" else if (id == "avatar_pixel_pulse") "Pixel Bot" else if (id == "avatar_shadow_syndicate") "Shadow Mastermind" else if (id == "avatar_25") "T. Rex" else if (id == "avatar_26") "Triceratops" else if (id == "avatar_27") "Raptor" else "NRG Avatar ${id.removePrefix("avatar_")}", color = if (active) Neon else Ink, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)); TextButton(onClick = { favorites = ProfileStore.toggleFavoriteAvatar(context, id) }) { Text(if (favorites.contains(id)) "★ FAVORITE" else "☆ FAVORITE", color = if (favorites.contains(id)) Neon else Muted, fontSize = 9.sp) } }
                         }
                     }
                 }
@@ -2719,6 +2794,10 @@ fun SettingsScreen(onBack: () -> Unit, onWhatsNew: () -> Unit) {
                 NrgButton(text = "REPORT A PROBLEM", onClick = {
                     context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:tschires@gmail.com?subject=High%20NRG%20Trivia%20problem")))
                 }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                NrgButton(text = "SEND BETA FEEDBACK", onClick = {
+                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:tschires@gmail.com?subject=High%20NRG%20Trivia%20beta%20feedback&body=What%20did%20you%20enjoy%3F%0AWhat%20should%20we%20improve%3F")))
+                }, modifier = Modifier.fillMaxWidth())
             }
         }
         Spacer(Modifier.height(24.dp)); Text("Settings are saved on this phone.", color = Muted, fontSize = 12.sp); Spacer(Modifier.height(24.dp))
@@ -2989,13 +3068,16 @@ private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}
     val context = LocalContext.current
     val user = FirebaseAuth.getInstance().currentUser
     var equipped by remember { mutableStateOf(ShopStore.equippedTheme(context)) }
+    var favorites by remember { mutableStateOf(ShopStore.favoriteThemes(context)) }
+    var previewTheme by remember { mutableStateOf<ShopThemeItem?>(null) }
     val themes = listOf(
         ShopThemeItem("neon", "Neon Core", "The classic High NRG look.", Neon, "avatar_neon_runner", "⚡", true),
         ShopThemeItem("storybook", "Enchanted Storybook", "A clever magical theme with a matching avatar.", Color(0xFFB66CFF), "avatar_arcane_raccoon", "📚", true),
         ShopThemeItem("power-surge", "Power Surge", "Original superhero energy.", Color(0xFF4DA6FF), "avatar_power_surge", "✦", true),
         ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration.", Color(0xFF57E6D2), "avatar_frostlight", "❄", true),
         ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade energy.", Color(0xFFFF9D3D), "avatar_pixel_pulse", "▣", true),
-        ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy.", Color(0xFFFF426D), "avatar_shadow_syndicate", "◆", true)
+        ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy.", Color(0xFFFF426D), "avatar_shadow_syndicate", "◆", true),
+        ShopThemeItem("cosmic-bloom", "Cosmic Bloom", "Future premium theme.", Color(0xFF8B7CFF), "avatar_neon_runner", "✺", false)
     )
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding().imePadding()) {
         Spacer(Modifier.height(32.dp))
@@ -3007,18 +3089,23 @@ private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}
         Text("BETA ACCESS · Everything is free during the trial.", color = Neon, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
         LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 28.dp), modifier = Modifier.weight(1f).padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Text("THEMES & COSMETICS", color = Neon, fontWeight = FontWeight.Black, fontSize = 12.sp, letterSpacing = 1.3.sp, modifier = Modifier.padding(top = 12.dp)) }
+            if (ShopStore.recentThemes(context).isNotEmpty()) item { Text("RECENTLY USED  ${ShopStore.recentThemes(context).joinToString(" • ")}", color = Muted, fontSize = 10.sp) }
+            if (favorites.isNotEmpty()) item { Text("FAVORITES", color = Neon, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.1.sp, modifier = Modifier.padding(top = 6.dp)) }
             items(themes) { theme ->
                 val active = equipped == theme.id
-                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.fillMaxWidth().clickable(enabled = theme.available && !active) { ShopStore.equipTheme(context, theme.id); equipped = theme.id; onThemeChanged(theme.id) }) {
+                Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.fillMaxWidth().clickable { previewTheme = theme }) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(54.dp).clip(CircleShape).background(theme.accent), contentAlignment = Alignment.Center) { Text(theme.emoji, fontSize = 25.sp) }
-                        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(theme.name, color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text(theme.description, color = Muted, fontSize = 11.sp); Text(if (active) "EQUIPPED" else "BETA FREE", color = if (active) Neon else theme.accent, fontWeight = FontWeight.Black, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp)) }
-                        Text(if (active) "ON" else "EQUIP", color = if (theme.available) Neon else Muted, fontWeight = FontWeight.Black, fontSize = 10.sp)
+                        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(theme.name, color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text(theme.description, color = Muted, fontSize = 11.sp); Text(if (active) "EQUIPPED" else if (theme.available) "BETA FREE" else "LOCKED", color = if (active) Neon else theme.accent, fontWeight = FontWeight.Black, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp)) }
+                        Text(if (favorites.contains(theme.id)) "★" else "☆", color = theme.accent, fontSize = 22.sp, modifier = Modifier.clickable { favorites = ShopStore.toggleFavoriteTheme(context, theme.id) })
                     }
                 }
             }
             item { Text("During the beta trial, testers can use these items at no cost. If paid content is introduced later, it will never affect scores or matchmaking.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp)) }
         }
+    }
+    previewTheme?.let { theme ->
+        AlertDialog(onDismissRequest = { previewTheme = null }, containerColor = Surface, title = { Text("${theme.emoji}  ${theme.name}", color = Ink, fontWeight = FontWeight.Black) }, text = { Text(if (theme.available) "Preview this theme before equipping it. Themes change the app background, colors, and button style." else "This premium theme is planned for a future release and is locked during beta.", color = Muted) }, confirmButton = { TextButton(enabled = theme.available && equipped != theme.id, onClick = { ShopStore.equipTheme(context, theme.id); ShopStore.markThemeUsed(context, theme.id); equipped = theme.id; onThemeChanged(theme.id); previewTheme = null }) { Text(if (equipped == theme.id) "EQUIPPED" else if (theme.available) "EQUIP" else "LOCKED", color = if (theme.available) Neon else Muted, fontWeight = FontWeight.Bold) } }, dismissButton = { TextButton(onClick = { previewTheme = null }) { Text("CLOSE", color = Ink) } })
     }
 }
 
