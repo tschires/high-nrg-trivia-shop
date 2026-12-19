@@ -3064,6 +3064,17 @@ private fun AdminToolsScreen(onBack: () -> Unit) {
 }
 
 @Composable
+private fun ThemeArtwork(theme: ShopThemeItem, height: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(18.dp)).background(themeBackgroundBrush(theme.id))) {
+        Image(painterResource(themeBackgroundResource(theme.id)), contentDescription = "${theme.name} preview", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(.55f))
+        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Column { Text("${theme.emoji}  HIGH NRG", color = theme.accent, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 20.sp); Text("${theme.name.uppercase()}  TRIVIA", color = Ink, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 14.sp) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(theme.accent).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("PLAY", color = Black, fontWeight = FontWeight.Black, fontSize = 11.sp) }; Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, theme.accent, RoundedCornerShape(12.dp)).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("ROOMS", color = Ink, fontWeight = FontWeight.Black, fontSize = 11.sp) } }
+        }
+    }
+}
+
+@Composable
 private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}) {
     val context = LocalContext.current
     val user = FirebaseAuth.getInstance().currentUser
@@ -3094,10 +3105,13 @@ private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}
             items(themes) { theme ->
                 val active = equipped == theme.id
                 Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = if (active) Purple else Surface), modifier = Modifier.fillMaxWidth().clickable { previewTheme = theme }) {
-                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(54.dp).clip(CircleShape).background(theme.accent), contentAlignment = Alignment.Center) { Text(theme.emoji, fontSize = 25.sp) }
-                        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(theme.name, color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text(theme.description, color = Muted, fontSize = 11.sp); Text(if (active) "EQUIPPED" else if (theme.available) "BETA FREE" else "LOCKED", color = if (active) Neon else theme.accent, fontWeight = FontWeight.Black, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp)) }
-                        Text(if (favorites.contains(theme.id)) "★" else "☆", color = theme.accent, fontSize = 22.sp, modifier = Modifier.clickable { favorites = ShopStore.toggleFavoriteTheme(context, theme.id) })
+                    Column {
+                        ThemeArtwork(theme, 190.dp)
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(54.dp).clip(CircleShape).background(theme.accent), contentAlignment = Alignment.Center) { Text(theme.emoji, fontSize = 25.sp) }
+                            Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(theme.name, color = Ink, fontWeight = FontWeight.Black, fontSize = 16.sp); Text(theme.description, color = Muted, fontSize = 11.sp); Text(if (active) "EQUIPPED" else if (theme.available) "BETA FREE" else "LOCKED", color = if (active) Neon else theme.accent, fontWeight = FontWeight.Black, fontSize = 9.sp, modifier = Modifier.padding(top = 4.dp)) }
+                            Text(if (favorites.contains(theme.id)) "★" else "☆", color = theme.accent, fontSize = 22.sp, modifier = Modifier.clickable { favorites = ShopStore.toggleFavoriteTheme(context, theme.id) })
+                        }
                     }
                 }
             }
@@ -3111,13 +3125,7 @@ private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}
             title = { Text("${theme.emoji}  ${theme.name}", color = Ink, fontWeight = FontWeight.Black) },
             text = {
                 Column {
-                    Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(18.dp)).background(themeBackgroundBrush(theme.id))) {
-                        Image(painterResource(themeBackgroundResource(theme.id)), contentDescription = "${theme.name} preview", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(.55f))
-                        Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                            Column { Text("HIGH NRG", color = theme.accent, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 20.sp); Text("TRIVIA", color = Ink, fontWeight = FontWeight.Black, letterSpacing = 3.sp, fontSize = 14.sp) }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(theme.accent).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("PLAY", color = Black, fontWeight = FontWeight.Black, fontSize = 11.sp) }; Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, theme.accent, RoundedCornerShape(12.dp)).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("ROOMS", color = Ink, fontWeight = FontWeight.Black, fontSize = 11.sp) } }
-                        }
-                    }
+                    ThemeArtwork(theme, 380.dp)
                     Text(if (theme.available) "This preview shows the background, colors, and button style before you equip the theme." else "This premium theme is planned for a future release and is locked during beta.", color = Muted, modifier = Modifier.padding(top = 12.dp))
                 }
             },
