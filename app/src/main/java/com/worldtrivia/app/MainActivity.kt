@@ -1521,6 +1521,8 @@ private fun NrgButton(
         "shadow-syndicate" -> Color(0xFFFF7693)
         else -> Color(0xFFC04DFF)
     }
+    val buttonTopFill = if (activeTheme == "neon") buttonTop else buttonTop.copy(alpha = .56f)
+    val buttonBottomFill = if (activeTheme == "neon") Color(0xFF0C090F) else Color(0xFF0C090F).copy(alpha = .72f)
     Box(
         modifier
             .height(56.dp)
@@ -1529,8 +1531,8 @@ private fun NrgButton(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        if (enabled) buttonTop else Color(0xFF211A26),
-                        Color(0xFF0C090F)
+                        if (enabled) buttonTopFill else Color(0xFF211A26),
+                        buttonBottomFill
                     )
                 )
             )
@@ -3065,7 +3067,7 @@ private fun ThemeArtwork(theme: ShopThemeItem, height: androidx.compose.ui.unit.
         Image(painterResource(themeBackgroundResource(theme.id)), contentDescription = "${theme.name} preview", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().alpha(.55f))
         Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Column { Text("${theme.emoji}  HIGH NRG", color = theme.accent, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 20.sp); Text("${theme.name.uppercase()}  TRIVIA", color = Ink, fontWeight = FontWeight.Black, letterSpacing = 2.sp, fontSize = 14.sp) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(theme.accent).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("PLAY", color = Black, fontWeight = FontWeight.Black, fontSize = 11.sp) }; Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).border(1.dp, theme.accent, RoundedCornerShape(12.dp)).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("ROOMS", color = Ink, fontWeight = FontWeight.Black, fontSize = 11.sp) } }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(theme.accent.copy(alpha = .56f)).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("PLAY", color = Ink, fontWeight = FontWeight.Black, fontSize = 11.sp) }; Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = .24f)).border(1.dp, theme.accent.copy(alpha = .9f), RoundedCornerShape(12.dp)).padding(vertical = 12.dp), contentAlignment = Alignment.Center) { Text("ROOMS", color = Ink, fontWeight = FontWeight.Black, fontSize = 11.sp) } }
         }
     }
 }
