@@ -234,6 +234,7 @@ private fun themeCanvasColor(id: String): Color = when (id) {
     "frostlight" -> Color(0xFF071A1A)
     "pixel-pulse" -> Color(0xFF160D06)
     "shadow-syndicate" -> Color(0xFF16070D)
+    "gothic-roses" -> Color(0xFF0A050B)
     "movie-night" -> Color(0xFF180810)
     "stadium" -> Color(0xFF171107)
     else -> Canvas
@@ -245,6 +246,7 @@ private fun themePanelColor(id: String): Color = when (id) {
     "frostlight" -> Color(0xFF12423F)
     "pixel-pulse" -> Color(0xFF4A210F)
     "shadow-syndicate" -> Color(0xFF4A1024)
+    "gothic-roses" -> Color(0xFF35102A)
     else -> Purple
 }.copy(alpha = .5f)
 
@@ -254,6 +256,7 @@ private fun themeBackgroundBrush(id: String): Brush = when (id) {
     "frostlight" -> Brush.verticalGradient(listOf(Color(0xFF071A1A), Color(0xFF123F4A), Color(0xFF071014)))
     "pixel-pulse" -> Brush.verticalGradient(listOf(Color(0xFF160D06), Color(0xFF3B1D0B), Color(0xFF0D0710)))
     "shadow-syndicate" -> Brush.verticalGradient(listOf(Color(0xFF16070D), Color(0xFF42101D), Color(0xFF09050A)))
+    "gothic-roses" -> Brush.verticalGradient(listOf(Color(0xFF0A050B), Color(0xFF241027), Color(0xFF050307)))
     else -> Brush.verticalGradient(listOf(Canvas, Color(0xFF100818), Canvas))
 }
 
@@ -263,6 +266,7 @@ private fun themeBackgroundResource(id: String): Int = when (id) {
     "frostlight" -> R.drawable.theme_bg_frost
     "pixel-pulse" -> R.drawable.theme_bg_pixel
     "shadow-syndicate" -> R.drawable.theme_bg_shadow
+    "gothic-roses" -> R.drawable.theme_bg_gothic
     else -> R.drawable.theme_bg_neon
 }
 
@@ -273,6 +277,7 @@ private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
     ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration", Color(0xFF57E6D2), "avatar_frostlight", "❄", true),
     ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade", Color(0xFFFF9D3D), "avatar_pixel_pulse", "▣", true),
     ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy", Color(0xFFFF426D), "avatar_shadow_syndicate", "◆", true)
+    ,ShopThemeItem("gothic-roses", "Gothic Roses", "Black roses after midnight", Color(0xFFE06BFF), "avatar_shadow_syndicate", "❦", true)
 )
 
 private val THEME_AVATARS = mapOf(
@@ -282,6 +287,7 @@ private val THEME_AVATARS = mapOf(
     "frostlight" to (1..12).map { "avatar_frost_%02d".format(it) },
     "pixel-pulse" to (1..12).map { "avatar_pixel_%02d".format(it) },
     "shadow-syndicate" to (1..12).map { "avatar_shadow_%02d".format(it) }
+    ,"gothic-roses" to (1..12).map { "avatar_shadow_%02d".format(it) }
 )
 
 private object EasterEggStore {
@@ -1520,6 +1526,7 @@ private fun NrgButton(
         "frostlight" -> Color(0xFF23706F)
         "pixel-pulse" -> Color(0xFF9A4A1C)
         "shadow-syndicate" -> Color(0xFF7E1C3A)
+        "gothic-roses" -> Color(0xFF4B1B55)
         else -> Color(0xFF4A2A5C)
     }
     val buttonBorder = when (activeTheme) {
@@ -1528,6 +1535,7 @@ private fun NrgButton(
         "frostlight" -> Color(0xFF9BFFF1)
         "pixel-pulse" -> Color(0xFFFFD166)
         "shadow-syndicate" -> Color(0xFFFF7693)
+        "gothic-roses" -> Color(0xFFFF77C8)
         else -> Color(0xFFC04DFF)
     }
     val buttonTopFill = if (activeTheme == "neon") buttonTop else buttonTop.copy(alpha = .18f)
@@ -3096,6 +3104,7 @@ private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}
         ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration.", Color(0xFF57E6D2), "avatar_frostlight", "❄", true),
         ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade energy.", Color(0xFFFF9D3D), "avatar_pixel_pulse", "▣", true),
         ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy.", Color(0xFFFF426D), "avatar_shadow_syndicate", "◆", true),
+        ShopThemeItem("gothic-roses", "Gothic Roses", "Black roses after midnight.", Color(0xFFE06BFF), "avatar_shadow_syndicate", "❦", true),
         ShopThemeItem("cosmic-bloom", "Cosmic Bloom", "Future premium theme.", Color(0xFF8B7CFF), "avatar_neon_runner", "✺", false)
     )
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding().imePadding()) {
