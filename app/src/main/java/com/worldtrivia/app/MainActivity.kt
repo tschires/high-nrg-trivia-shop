@@ -276,8 +276,8 @@ private fun shopThemeChoices(): List<ShopThemeItem> = listOf(
     ShopThemeItem("power-surge", "Power Surge", "Original superhero energy", Color(0xFF4DA6FF), "avatar_power_surge", "✦", true),
     ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration", Color(0xFF57E6D2), "avatar_frostlight", "❄", true),
     ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade", Color(0xFFFF9D3D), "avatar_pixel_pulse", "▣", true),
-    ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy", Color(0xFFFF426D), "avatar_shadow_syndicate", "◆", true)
-    ,ShopThemeItem("gothic-roses", "Gothic Roses", "Black roses after midnight", Color(0xFFE06BFF), "avatar_shadow_syndicate", "❦", true)
+    ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy", Color(0xFFFF426D), "avatar_shadow_syndicate", "◆", true),
+    ShopThemeItem("gothic-roses", "Gothic Roses", "Black roses after midnight", Color(0xFFE06BFF), "avatar_gothic_01", "❦", true)
 )
 
 private val THEME_AVATARS = mapOf(
@@ -286,8 +286,8 @@ private val THEME_AVATARS = mapOf(
     "power-surge" to (1..12).map { "avatar_power_%02d".format(it) },
     "frostlight" to (1..12).map { "avatar_frost_%02d".format(it) },
     "pixel-pulse" to (1..12).map { "avatar_pixel_%02d".format(it) },
-    "shadow-syndicate" to (1..12).map { "avatar_shadow_%02d".format(it) }
-    ,"gothic-roses" to (1..12).map { "avatar_shadow_%02d".format(it) }
+    "shadow-syndicate" to (1..12).map { "avatar_shadow_%02d".format(it) },
+    "gothic-roses" to (1..12).map { "avatar_gothic_%02d".format(it) }
 )
 
 private object EasterEggStore {
@@ -3104,7 +3104,7 @@ private fun ShopScreen(onBack: () -> Unit, onThemeChanged: (String) -> Unit = {}
         ShopThemeItem("frostlight", "Frostlight Holiday", "Original winter celebration.", Color(0xFF57E6D2), "avatar_frostlight", "❄", true),
         ShopThemeItem("pixel-pulse", "Pixel Pulse", "Original retro arcade energy.", Color(0xFFFF9D3D), "avatar_pixel_pulse", "▣", true),
         ShopThemeItem("shadow-syndicate", "Shadow Syndicate", "Original super-villain energy.", Color(0xFFFF426D), "avatar_shadow_syndicate", "◆", true),
-        ShopThemeItem("gothic-roses", "Gothic Roses", "Black roses after midnight.", Color(0xFFE06BFF), "avatar_shadow_syndicate", "❦", true),
+        ShopThemeItem("gothic-roses", "Gothic Roses", "Black roses after midnight.", Color(0xFFE06BFF), "avatar_gothic_01", "❦", true),
         ShopThemeItem("cosmic-bloom", "Cosmic Bloom", "Future premium theme.", Color(0xFF8B7CFF), "avatar_neon_runner", "✺", false)
     )
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp).navigationBarsPadding().imePadding()) {
