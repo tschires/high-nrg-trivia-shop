@@ -420,7 +420,6 @@ private object Feedback {
     fun tap(context: Context) = play(context, R.raw.tap, .65f)
     fun correct(context: Context) = play(context, R.raw.correct, 1f)
     fun incorrect(context: Context) = play(context, R.raw.incorrect, .85f)
-    fun preview(context: Context) = tap(context)
 }
 
 private object MenuMusic {
@@ -460,16 +459,6 @@ private object MenuMusic {
         currentTrack = 0
     }
 
-    fun preview(context: Context) {
-        if (!SettingsStore.read(context).sound || SettingsStore.read(context).musicVolume <= 0f) return
-        MediaPlayer.create(context.applicationContext, R.raw.menu_music)?.apply {
-            isLooping = false
-            val volume = .32f * SettingsStore.read(context).musicVolume
-            setVolume(volume, volume)
-            setOnCompletionListener { it.release() }
-            start()
-        }
-    }
 }
 
 private object GameMusic {
@@ -2694,10 +2683,6 @@ fun SettingsScreen(onBack: () -> Unit, onWhatsNew: () -> Unit) {
                 Slider(value = settings.musicVolume, onValueChange = { SettingsStore.setMusicVolume(context, it); settings = settings.copy(musicVolume = it); MenuMusic.update(context, true) }, enabled = settings.sound, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = Neon, activeTrackColor = Neon, inactiveTrackColor = DarkPurple, disabledThumbColor = Muted, disabledActiveTrackColor = DarkPurple, disabledInactiveTrackColor = DarkPurple))
                 Text("Effects volume  ${(settings.effectsVolume * 100).toInt()}%", color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
                 Slider(value = settings.effectsVolume, onValueChange = { SettingsStore.setEffectsVolume(context, it); settings = settings.copy(effectsVolume = it) }, enabled = settings.sound, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = Neon, activeTrackColor = Neon, inactiveTrackColor = DarkPurple, disabledThumbColor = Muted, disabledActiveTrackColor = DarkPurple, disabledInactiveTrackColor = DarkPurple))
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { MenuMusic.preview(context) }, enabled = settings.sound && settings.musicVolume > 0f, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Neon)) { Text("PREVIEW MUSIC", fontSize = 10.sp) }
-                    OutlinedButton(onClick = { Feedback.preview(context) }, enabled = settings.sound && settings.effectsVolume > 0f, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = Neon)) { Text("PREVIEW EFFECT", fontSize = 10.sp) }
-                }
                 Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Haptic feedback", color = Ink, fontWeight = FontWeight.Bold); Text("Vibration for taps and answers", color = Muted, fontSize = 12.sp) }; Switch(checked = settings.haptics, onCheckedChange = { SettingsStore.setHaptics(context, it); settings = settings.copy(haptics = it) }, colors = SwitchDefaults.colors(checkedThumbColor = Black, checkedTrackColor = Neon, uncheckedThumbColor = Muted, uncheckedTrackColor = DarkPurple)) }
                 Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Text("Notifications", color = Ink, fontWeight = FontWeight.Bold); Text("Friend requests and private-room invites", color = Muted, fontSize = 12.sp) }; Switch(checked = settings.notifications, onCheckedChange = { enabled -> SettingsStore.setNotifications(context, enabled); settings = settings.copy(notifications = enabled); FirebaseAuth.getInstance().currentUser?.let { user -> if (enabled) FirebaseMessaging.getInstance().token.addOnSuccessListener { token -> FirebaseFirestore.getInstance().collection("profiles").document(user.uid).set(mapOf("notificationToken" to token), SetOptions.merge()) } else { FirebaseMessaging.getInstance().deleteToken(); FirebaseFirestore.getInstance().collection("profiles").document(user.uid).set(mapOf("notificationToken" to com.google.firebase.firestore.FieldValue.delete()), SetOptions.merge()) } } }, colors = SwitchDefaults.colors(checkedThumbColor = Black, checkedTrackColor = Neon, uncheckedThumbColor = Muted, uncheckedTrackColor = DarkPurple)) }
             }
@@ -2754,7 +2739,6 @@ private fun WhatsNewScreen(onBack: () -> Unit) {
             "💬" to ("Quick reactions in chat" to "Reactions now appear in the room chat with the sender’s name."),
             "🛡️" to ("Safer social play" to "Block and report players directly from public profiles."),
             "✏️" to ("Better question tools" to "Admin question editing now catches duplicates and incomplete answers."),
-            "🎵" to ("Sound previews" to "Preview music and effects from Settings before starting a game."),
             "⚡" to ("Smoother live games" to "Improved reconnecting, answer reveals, and player status updates.")
         ).forEach { (icon, item) ->
             Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Surface), modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
